@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { deleteBook, listBooks, type BookListItem } from "../../api/books";
 import { clearPosition } from "../../storage/reading-position";
 import { ImportButton } from "./ImportButton";
+import { IntroGuide } from "./IntroGuide";
 import styles from "./book-list.module.css";
 
 interface BookListPageProps {
@@ -67,9 +68,16 @@ export function BookListPage({ onSelect }: BookListPageProps) {
       {busy && <p className={styles.busy}>Đang import…</p>}
       {loading && !busy && <p className={styles.busy}>Đang tải…</p>}
       {books.length === 0 && !busy && !loading ? (
-        <p className={styles.empty}>Chưa có sách. Nhấn Import PDF để bắt đầu.</p>
+        <>
+          <p className={styles.empty}>
+            Chưa có sách. Nhấn Import PDF để bắt đầu.
+          </p>
+          <IntroGuide collapsible={false} />
+        </>
       ) : (
-        <ul className={styles.list}>
+        <>
+          {!loading && <IntroGuide collapsible />}
+          <ul className={styles.list}>
           {books.map((book) => (
             <li key={book.id} className={styles.item}>
               <button
@@ -92,7 +100,8 @@ export function BookListPage({ onSelect }: BookListPageProps) {
               </button>
             </li>
           ))}
-        </ul>
+          </ul>
+        </>
       )}
     </main>
   );

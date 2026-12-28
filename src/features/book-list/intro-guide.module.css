@@ -1,0 +1,58 @@
+.intro {
+  margin: 1.5rem 1rem;
+  padding: 1.25rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #f7f9fc;
+}
+
+.heading {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.lead {
+  margin: 0 0 0.75rem;
+  color: #333;
+}
+
+.steps {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+  color: #333;
+}
+
+.steps li {
+  margin-bottom: 0.35rem;
+}
+
+.note {
+  margin: 0;
+  color: #666;
+  font-size: 0.85rem;
+}
+
+.compact {
+  margin: 0.5rem 1rem;
+}
+
+.compactHeading {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0a62c9;
+  font: inherit;
+  cursor: pointer;
+}
+
+.body {
+  padding-top: 0.5rem;
+}

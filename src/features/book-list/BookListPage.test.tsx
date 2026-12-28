@@ -37,12 +37,22 @@ afterEach(() => {
 });
 
 describe("BookListPage", () => {
-  it("renders the empty state when there are no books", async () => {
+  it("renders the empty state and intro guide when there are no books", async () => {
     mockListBooks.mockResolvedValue([]);
     render(<BookListPage onSelect={vi.fn()} />);
     expect(
       await screen.findByText("Chưa có sách. Nhấn Import PDF để bắt đầu."),
     ).toBeDefined();
+    expect(
+      screen.getByText("Welcome to your offline PDF reader"),
+    ).toBeDefined();
+  });
+
+  it("shows the collapsed How to use guide when there are books", async () => {
+    mockListBooks.mockResolvedValue([makeBook("b1", "Book One")]);
+    render(<BookListPage onSelect={vi.fn()} />);
+    await screen.findByText("Book One");
+    expect(screen.getByRole("button", { name: "How to use" })).toBeDefined();
   });
 
   it("renders a list item per book", async () => {
