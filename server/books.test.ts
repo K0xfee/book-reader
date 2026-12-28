@@ -93,8 +93,8 @@ describe("createBook", () => {
     expect(meta.title).toBe("My Book");
     expect(meta.fileName).toBe("My Book.pdf");
     expect(meta.chapters).toEqual([
-      { title: "One", startPage: 1, endPage: 4 },
-      { title: "Two", startPage: 5, endPage: 10 },
+      { title: "One", startPage: 1, endPage: 4, level: 0 },
+      { title: "Two", startPage: 5, endPage: 10, level: 0 },
     ]);
 
     const pdf = await readFile(join(root, meta.id, "book.pdf"));
@@ -111,7 +111,7 @@ describe("createBook", () => {
     const meta = await createBook("plain.pdf", Buffer.from("%PDF-"));
 
     expect(meta.chapters).toEqual([
-      { title: "Full book", startPage: 1, endPage: 7 },
+      { title: "Full book", startPage: 1, endPage: 7, level: 0 },
     ]);
   });
 

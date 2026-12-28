@@ -99,14 +99,29 @@
   padding: 1rem 1.25rem;
   max-width: 42rem;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
+  text-align: left;
   line-height: 1.6;
+}
+
+.chapterHeading {
+  margin: 0 0 1rem;
+  font-size: 1.6em;
+  line-height: 1.3;
+}
+
+.heading {
+  margin: 1.4em 0 0.5em;
+  line-height: 1.3;
 }
 
 .paragraph {
   margin: 0 0 1em;
-  white-space: pre-wrap;
   overflow-wrap: break-word;
+}
+
+.paragraph strong {
+  font-weight: 700;
 }
 
 .notice,

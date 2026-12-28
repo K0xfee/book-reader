@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getBook, getChapterText } from "../../api/books";
-import type { BookMeta } from "../../api/books";
+import type { BookMeta, ChapterBlock } from "../../api/books";
 import {
   getFontSize,
   setFontSize as persistFontSize,
@@ -20,7 +20,7 @@ interface ReaderPageProps {
 
 type ChapterState =
   | { status: "loading" }
-  | { status: "ready"; text: string }
+  | { status: "ready"; title: string; blocks: ChapterBlock[] }
   | { status: "error"; message: string };
 
 export function ReaderPage({
@@ -101,7 +101,11 @@ export function ReaderPage({
     void getChapterText(bookId, chapterIdx)
       .then((res) => {
         if (!cancelled) {
-          setChapterState({ status: "ready", text: res.text });
+          setChapterState({
+            status: "ready",
+            title: res.title,
+            blocks: res.blocks,
+          });
         }
       })
       .catch((err: unknown) => {
@@ -158,6 +162,9 @@ export function ReaderPage({
                       ? `${styles.indexItem} ${styles.indexItemActive}`
                       : styles.indexItem
                   }
+                  style={{
+                    paddingLeft: `${1 + (ch.level ?? 0) * 1.25}rem`,
+                  }}
                   onClick={() => selectChapter(idx)}
                 >
                   <span className={styles.indexNumber}>{idx + 1}</span>
@@ -177,7 +184,8 @@ export function ReaderPage({
       )}
       {chapterState.status === "ready" && (
         <ChapterView
-          text={chapterState.text}
+          title={chapterState.title}
+          blocks={chapterState.blocks}
           fontSize={fontSize}
           initialScrollRatio={initialScrollRef.current}
           onProgress={handleProgress}

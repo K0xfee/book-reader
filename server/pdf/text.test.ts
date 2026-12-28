@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
-import { extractChapterText } from "./text.ts";
+import { extractChapterBlocks } from "./text.ts";
 
 vi.mock("./loader.ts", () => ({
   loadPdf: vi.fn(),
@@ -19,20 +19,36 @@ interface FakeItem {
   str?: string;
   hasEOL?: boolean;
   transform?: number[];
+  fontName?: string;
   type?: string;
 }
 
-function item(str: string, y: number, hasEOL = false): FakeItem {
-  return { str, hasEOL, transform: [1, 0, 0, 1, 0, y] };
+interface ItemOpts {
+  size?: number;
+  eol?: boolean;
+  fontName?: string;
 }
 
-function fakeDoc(pages: FakeItem[][]): PDFDocumentProxy {
+function item(str: string, y: number, opts: ItemOpts = {}): FakeItem {
+  const size = opts.size ?? 1;
+  const base: FakeItem = {
+    str,
+    hasEOL: opts.eol ?? false,
+    transform: [size, 0, 0, size, 0, y],
+  };
+  return opts.fontName ? { ...base, fontName: opts.fontName } : base;
+}
+
+function fakeDoc(
+  pages: FakeItem[][],
+  styles: Record<string, { fontFamily?: string }> = {},
+): PDFDocumentProxy {
   const doc = {
     numPages: pages.length,
     getPage: async (p: number) => ({
       getTextContent: async () => ({
         items: pages[p - 1] ?? [],
-        styles: {},
+        styles,
         lang: null,
       }),
     }),
@@ -40,36 +56,75 @@ function fakeDoc(pages: FakeItem[][]): PDFDocumentProxy {
   return doc as unknown as PDFDocumentProxy;
 }
 
-describe("extractChapterText", () => {
-  it("joins items in order and breaks lines on hasEOL", async () => {
+describe("extractChapterBlocks", () => {
+  it("joins body items on a line into a single paragraph", async () => {
     const doc = fakeDoc([
-      [item("Hello", 700), item(" world", 700, true), item("Second line", 680)],
+      [item("Hello", 700, { size: 10 }), item(" world", 700, { size: 10, eol: true })],
     ]);
 
-    expect(await extractChapterText(doc, 1, 1)).toBe("Hello world\nSecond line");
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      { type: "paragraph", runs: [{ text: "Hello world" }] },
+    ]);
   });
 
-  it("breaks a line when the y coordinate drops past the threshold", async () => {
-    const doc = fakeDoc([[item("Line A", 700), item("Line B", 680)]]);
-
-    expect(await extractChapterText(doc, 1, 1)).toBe("Line A\nLine B");
-  });
-
-  it("joins pages with a blank line and normalizes whitespace", async () => {
+  it("treats a short, larger line as a heading", async () => {
     const doc = fakeDoc([
-      [item("foo   bar", 700)],
-      [item("Chapter two", 700)],
+      [
+        item("Chapter One", 700, { size: 20, eol: true }),
+        item("This is the body paragraph text.", 680, { size: 10, eol: true }),
+      ],
     ]);
 
-    expect(await extractChapterText(doc, 1, 2)).toBe("foo bar\n\nChapter two");
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      { type: "heading", level: 1, text: "Chapter One" },
+      {
+        type: "paragraph",
+        runs: [{ text: "This is the body paragraph text." }],
+      },
+    ]);
+  });
+
+  it("marks runs bold from the font name", async () => {
+    const doc = fakeDoc([
+      [
+        item("normal ", 700, { size: 10 }),
+        item("bold", 700, { size: 10, eol: true, fontName: "ABCD+Arial-Bold" }),
+      ],
+    ]);
+
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      {
+        type: "paragraph",
+        runs: [{ text: "normal " }, { text: "bold", bold: true }],
+      },
+    ]);
+  });
+
+  it("marks runs bold from the resolved font family style", async () => {
+    const doc = fakeDoc(
+      [[item("strong text", 700, { size: 10, eol: true, fontName: "g_d0_f1" })]],
+      { g_d0_f1: { fontFamily: "sans-serif Bold" } },
+    );
+
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      { type: "paragraph", runs: [{ text: "strong text", bold: true }] },
+    ]);
   });
 
   it("skips marked-content items without a str", async () => {
     const doc = fakeDoc([
-      [{ type: "beginMarkedContent" }, item("real text", 700)],
+      [{ type: "beginMarkedContent" }, item("real text", 700, { size: 10, eol: true })],
     ]);
 
-    expect(await extractChapterText(doc, 1, 1)).toBe("real text");
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      { type: "paragraph", runs: [{ text: "real text" }] },
+    ]);
+  });
+
+  it("returns an empty list when the chapter has no text", async () => {
+    const doc = fakeDoc([[]]);
+
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([]);
   });
 });
 
@@ -109,13 +164,19 @@ async function writeBook(
 describe("getChapterText", () => {
   const id = "11111111-1111-1111-1111-111111111111";
 
-  it("returns the title and extracted text of the chapter", async () => {
+  it("returns the title and structured blocks of the chapter", async () => {
     await writeBook(id, [{ title: "Intro", startPage: 1, endPage: 1 }]);
-    loadPdfMock.mockResolvedValue(fakeDoc([[item("chapter body", 700)]]));
+    loadPdfMock.mockResolvedValue(
+      fakeDoc([[item("chapter body", 700, { size: 10, eol: true })]]),
+    );
 
     const result = await getChapterText(id, 0);
 
-    expect(result).toEqual({ ok: true, title: "Intro", text: "chapter body" });
+    expect(result).toEqual({
+      ok: true,
+      title: "Intro",
+      blocks: [{ type: "paragraph", runs: [{ text: "chapter body" }] }],
+    });
   });
 
   it("reports book-not-found for a missing book", async () => {

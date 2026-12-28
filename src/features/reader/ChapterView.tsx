@@ -1,24 +1,26 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import type { ChapterBlock } from "../../api/books";
 import styles from "./reader.module.css";
 
 const PROGRESS_DEBOUNCE_MS = 400;
 
 interface ChapterViewProps {
-  text: string;
+  title: string;
+  blocks: ChapterBlock[];
   fontSize: number;
   initialScrollRatio?: number;
   onProgress?: (scrollRatio: number) => void;
 }
 
-function toParagraphs(text: string): string[] {
-  return text
-    .split(/\n{2,}/)
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
-}
+const HEADING_TAGS: Record<number, "h2" | "h3" | "h4"> = {
+  1: "h2",
+  2: "h3",
+  3: "h4",
+};
 
 export function ChapterView({
-  text,
+  title,
+  blocks,
   fontSize,
   initialScrollRatio = 0,
   onProgress,
@@ -27,8 +29,6 @@ export function ChapterView({
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
 
-  const paragraphs = toParagraphs(text);
-
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) {
@@ -36,7 +36,7 @@ export function ChapterView({
     }
     const max = el.scrollHeight - el.clientHeight;
     el.scrollTop = max > 0 ? initialScrollRatio * max : 0;
-  }, [text, initialScrollRatio]);
+  }, [blocks, initialScrollRatio]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -66,11 +66,28 @@ export function ChapterView({
       className={styles.chapter}
       style={{ fontSize: `${fontSize}px` }}
     >
-      {paragraphs.map((paragraph, index) => (
-        <p key={index} className={styles.paragraph}>
-          {paragraph}
-        </p>
-      ))}
+      <h1 className={styles.chapterHeading}>{title}</h1>
+      {blocks.map((block, index) => {
+        if (block.type === "heading") {
+          const Tag = HEADING_TAGS[block.level] ?? "h4";
+          return (
+            <Tag key={index} className={styles.heading}>
+              {block.text}
+            </Tag>
+          );
+        }
+        return (
+          <p key={index} className={styles.paragraph}>
+            {block.runs.map((run, runIndex) =>
+              run.bold ? (
+                <strong key={runIndex}>{run.text}</strong>
+              ) : (
+                <span key={runIndex}>{run.text}</span>
+              ),
+            )}
+          </p>
+        );
+      })}
     </div>
   );
 }

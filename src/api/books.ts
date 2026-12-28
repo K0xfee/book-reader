@@ -2,6 +2,7 @@ export interface Chapter {
   title: string;
   startPage: number;
   endPage: number;
+  level?: number;
 }
 
 export interface BookMeta {
@@ -20,9 +21,18 @@ export interface BookListItem {
   addedAt: string;
 }
 
+export interface TextRun {
+  text: string;
+  bold?: boolean;
+}
+
+export type ChapterBlock =
+  | { type: "heading"; level: number; text: string }
+  | { type: "paragraph"; runs: TextRun[] };
+
 export interface ChapterText {
   title: string;
-  text: string;
+  blocks: ChapterBlock[];
 }
 
 export class ApiError extends Error {

@@ -8,6 +8,6 @@
 ```yaml
 - id: T-012
   title: "Import: chỉ mục bền hơn + nội dung render có cấu trúc (title/heading/bold)"
-  status: todo
+  status: done
 ```
 <!-- claude-tool:tasks-end -->

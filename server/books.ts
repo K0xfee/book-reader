@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { PdfParseError } from "./errors.ts";
 import { loadPdf } from "./pdf/loader.ts";
 import { extractChapters } from "./pdf/outline.ts";
-import { extractChapterText } from "./pdf/text.ts";
+import { extractChapterBlocks } from "./pdf/text.ts";
 import { bookDir, storageRoot, writeJsonAtomic } from "./storage.ts";
-import type { BookListItem, BookMeta } from "./types.ts";
+import type { BookListItem, BookMeta, ChapterBlock } from "./types.ts";
 
 const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -101,7 +101,7 @@ export async function getBook(id: string): Promise<BookMeta | null> {
 }
 
 export type ChapterTextResult =
-  | { ok: true; title: string; text: string }
+  | { ok: true; title: string; blocks: ChapterBlock[] }
   | { ok: false; reason: "book-not-found" | "chapter-not-found" };
 
 export async function getChapterText(id: string, idx: number): Promise<ChapterTextResult> {
@@ -115,8 +115,8 @@ export async function getChapterText(id: string, idx: number): Promise<ChapterTe
   const chapter = meta.chapters[idx]!;
   const bytes = await readFile(join(bookDir(id), "book.pdf"));
   const doc = await loadPdf(bytes);
-  const text = await extractChapterText(doc, chapter.startPage, chapter.endPage);
-  return { ok: true, title: chapter.title, text };
+  const blocks = await extractChapterBlocks(doc, chapter.startPage, chapter.endPage);
+  return { ok: true, title: chapter.title, blocks };
 }
 
 export async function deleteBook(id: string): Promise<boolean> {

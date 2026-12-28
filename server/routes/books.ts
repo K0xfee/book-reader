@@ -59,7 +59,7 @@ books.get("/:id/chapters/:idx", async (c) => {
   if (!result.ok) {
     return c.json({ error: "not found" }, 404);
   }
-  return c.json({ title: result.title, text: result.text });
+  return c.json({ title: result.title, blocks: result.blocks });
 });
 
 books.delete("/:id", async (c) => {

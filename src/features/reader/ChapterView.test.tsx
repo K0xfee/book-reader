@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
+import type { ChapterBlock } from "../../api/books";
 import { ChapterView } from "./ChapterView";
 
 afterEach(() => {
@@ -7,27 +8,69 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const paragraph = (text: string): ChapterBlock => ({
+  type: "paragraph",
+  runs: [{ text }],
+});
+
 describe("ChapterView", () => {
-  it("renders one paragraph per double-newline block", () => {
+  it("renders the chapter title as an h1", () => {
     const { container } = render(
-      <ChapterView text={"First block.\n\nSecond block.\n\nThird."} fontSize={18} />,
+      <ChapterView title="Intro" blocks={[paragraph("Body.")]} fontSize={18} />,
     );
-    const paragraphs = container.querySelectorAll("p");
-    expect(paragraphs).toHaveLength(3);
-    expect(paragraphs[0]?.textContent).toBe("First block.");
-    expect(paragraphs[2]?.textContent).toBe("Third.");
+    const h1 = container.querySelector("h1");
+    expect(h1?.textContent).toBe("Intro");
   });
 
-  it("ignores empty blocks from extra blank lines", () => {
+  it("renders a paragraph block per paragraph", () => {
     const { container } = render(
-      <ChapterView text={"A.\n\n\n\nB."} fontSize={18} />,
+      <ChapterView
+        title="T"
+        blocks={[paragraph("First block."), paragraph("Second block.")]}
+        fontSize={18}
+      />,
     );
-    expect(container.querySelectorAll("p")).toHaveLength(2);
+    const paragraphs = container.querySelectorAll("p");
+    expect(paragraphs).toHaveLength(2);
+    expect(paragraphs[0]?.textContent).toBe("First block.");
+  });
+
+  it("renders a heading block as a heading tag by level", () => {
+    const { container } = render(
+      <ChapterView
+        title="T"
+        blocks={[
+          { type: "heading", level: 1, text: "Big" },
+          { type: "heading", level: 2, text: "Smaller" },
+        ]}
+        fontSize={18}
+      />,
+    );
+    expect(container.querySelector("h2")?.textContent).toBe("Big");
+    expect(container.querySelector("h3")?.textContent).toBe("Smaller");
+  });
+
+  it("renders bold runs as <strong>", () => {
+    const { container } = render(
+      <ChapterView
+        title="T"
+        blocks={[
+          {
+            type: "paragraph",
+            runs: [{ text: "plain " }, { text: "bold", bold: true }],
+          },
+        ]}
+        fontSize={18}
+      />,
+    );
+    const strong = container.querySelector("strong");
+    expect(strong?.textContent).toBe("bold");
+    expect(container.querySelector("p")?.textContent).toBe("plain bold");
   });
 
   it("applies the font size to the scroll container", () => {
     const { container } = render(
-      <ChapterView text="Body." fontSize={22} />,
+      <ChapterView title="T" blocks={[paragraph("Body.")]} fontSize={22} />,
     );
     const root = container.firstElementChild as HTMLElement;
     expect(root.style.fontSize).toBe("22px");
@@ -37,7 +80,12 @@ describe("ChapterView", () => {
     vi.useFakeTimers();
     const onProgress = vi.fn();
     const { container } = render(
-      <ChapterView text="Body." fontSize={18} onProgress={onProgress} />,
+      <ChapterView
+        title="T"
+        blocks={[paragraph("Body.")]}
+        fontSize={18}
+        onProgress={onProgress}
+      />,
     );
     const root = container.firstElementChild as HTMLElement;
     Object.defineProperty(root, "scrollHeight", { value: 1000, configurable: true });

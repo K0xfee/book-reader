@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { BookMeta } from "../../api/books";
+import type { BookMeta, ChapterBlock } from "../../api/books";
 import { ReaderPage } from "./ReaderPage";
 
 vi.mock("../../api/books", () => ({
@@ -22,7 +22,8 @@ vi.mock("../../storage/font-size", () => ({
 }));
 
 interface CapturedProps {
-  text: string;
+  title: string;
+  blocks: ChapterBlock[];
   fontSize: number;
   initialScrollRatio?: number;
 }
@@ -31,9 +32,14 @@ let lastChapterViewProps: CapturedProps | null = null;
 vi.mock("./ChapterView", () => ({
   ChapterView: (props: CapturedProps) => {
     lastChapterViewProps = props;
-    return <div data-testid="chapter-view">{props.text}</div>;
+    return <div data-testid="chapter-view">{props.title}</div>;
   },
 }));
+
+const block = (text: string): ChapterBlock => ({
+  type: "paragraph",
+  runs: [{ text }],
+});
 
 import { getBook, getChapterText } from "../../api/books";
 import { getPosition } from "../../storage/reading-position";
@@ -59,7 +65,10 @@ function meta(): BookMeta {
 beforeEach(() => {
   lastChapterViewProps = null;
   mockGetBook.mockResolvedValue(meta());
-  mockGetChapterText.mockResolvedValue({ title: "Intro", text: "Hello body." });
+  mockGetChapterText.mockResolvedValue({
+    title: "Intro",
+    blocks: [block("Hello body.")],
+  });
   mockGetPosition.mockReturnValue(null);
 });
 
@@ -111,7 +120,10 @@ describe("ReaderPage", () => {
       scrollRatio: 0.5,
       updatedAt: 1,
     });
-    mockGetChapterText.mockResolvedValue({ title: "Chapter Two", text: "body two" });
+    mockGetChapterText.mockResolvedValue({
+      title: "Chapter Two",
+      blocks: [block("body two")],
+    });
 
     render(
       <ReaderPage
@@ -122,7 +134,7 @@ describe("ReaderPage", () => {
       />,
     );
 
-    await waitFor(() => expect(lastChapterViewProps?.text).toBe("body two"));
+    await waitFor(() => expect(lastChapterViewProps?.title).toBe("Chapter Two"));
     expect(mockGetChapterText).toHaveBeenCalledWith("b1", 1);
     expect(lastChapterViewProps?.initialScrollRatio).toBe(0.5);
   });
