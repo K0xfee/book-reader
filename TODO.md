@@ -6,6 +6,8 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-[]
+- id: T-017
+  title: "Production serve: Hono phục vụ dist/ (static + SPA fallback) + script start"
+  status: todo
 ```
 <!-- claude-tool:tasks-end -->
