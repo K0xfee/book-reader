@@ -6,12 +6,9 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-021
-  title: "PWA: manifest + service worker (offline) + cài như app trên mobile"
-  status: done
 - id: T-022
   title: Standalone detection + banner gợi ý cài PWA
-  status: todo
+  status: done
 - id: T-023
   title: "Home: phần giới thiệu + hướng dẫn sử dụng (tiếng Anh)"
   status: todo

@@ -3,6 +3,7 @@ import { BookListPage } from "./features/book-list/BookListPage";
 import { ReaderPage } from "./features/reader/ReaderPage";
 import { getPosition } from "./storage/reading-position";
 import { parseHashToView, viewToHash, type View } from "./routing/hash-route";
+import { InstallBanner } from "./pwa/InstallBanner";
 
 export function App() {
   const [view, setView] = useState<View>(() =>
@@ -43,17 +44,25 @@ export function App() {
 
   if (view.name === "reader") {
     return (
-      <ReaderPage
-        key={view.bookId}
-        bookId={view.bookId}
-        chapterIdx={view.chapterIdx}
-        onBack={handleBack}
-        onChapterChange={(chapterIdx) =>
-          navigate({ name: "reader", bookId: view.bookId, chapterIdx }, true)
-        }
-      />
+      <>
+        <ReaderPage
+          key={view.bookId}
+          bookId={view.bookId}
+          chapterIdx={view.chapterIdx}
+          onBack={handleBack}
+          onChapterChange={(chapterIdx) =>
+            navigate({ name: "reader", bookId: view.bookId, chapterIdx }, true)
+          }
+        />
+        <InstallBanner />
+      </>
     );
   }
 
-  return <BookListPage onSelect={handleSelect} />;
+  return (
+    <>
+      <BookListPage onSelect={handleSelect} />
+      <InstallBanner />
+    </>
+  );
 }
