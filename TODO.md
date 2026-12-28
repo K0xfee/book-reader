@@ -6,8 +6,6 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-006
-  title: "Book list UI: proper import, select, delete"
-  status: done
+[]
 ```
 <!-- claude-tool:tasks-end -->

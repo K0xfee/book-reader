@@ -17,5 +17,8 @@
 - id: T-005
   title: Cookie-based reading position + restore
   status: done
+- id: T-006
+  title: "Book list UI: proper import, select, delete"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
