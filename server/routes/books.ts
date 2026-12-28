@@ -1,5 +1,11 @@
 import { Hono } from "hono";
-import { createBook, deleteBook, getBook, listBooks } from "../books.ts";
+import {
+  createBook,
+  deleteBook,
+  getBook,
+  getChapterText,
+  listBooks,
+} from "../books.ts";
 import { PdfParseError } from "../errors.ts";
 
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -42,6 +48,18 @@ books.get("/:id", async (c) => {
     return c.json({ error: "not found" }, 404);
   }
   return c.json(meta);
+});
+
+books.get("/:id/chapters/:idx", async (c) => {
+  const idx = Number(c.req.param("idx"));
+  if (!Number.isInteger(idx) || idx < 0) {
+    return c.json({ error: "invalid chapter index" }, 400);
+  }
+  const result = await getChapterText(c.req.param("id"), idx);
+  if (!result.ok) {
+    return c.json({ error: "not found" }, 404);
+  }
+  return c.json({ title: result.title, text: result.text });
 });
 
 books.delete("/:id", async (c) => {

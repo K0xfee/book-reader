@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { PdfParseError } from "./errors.ts";
 import { loadPdf } from "./pdf/loader.ts";
 import { extractChapters } from "./pdf/outline.ts";
+import { extractChapterText } from "./pdf/text.ts";
 import { bookDir, storageRoot, writeJsonAtomic } from "./storage.ts";
 import type { BookListItem, BookMeta } from "./types.ts";
 
@@ -97,6 +98,25 @@ export async function listBooks(): Promise<BookListItem[]> {
 
 export async function getBook(id: string): Promise<BookMeta | null> {
   return readMeta(id);
+}
+
+export type ChapterTextResult =
+  | { ok: true; title: string; text: string }
+  | { ok: false; reason: "book-not-found" | "chapter-not-found" };
+
+export async function getChapterText(id: string, idx: number): Promise<ChapterTextResult> {
+  const meta = await readMeta(id);
+  if (!meta) {
+    return { ok: false, reason: "book-not-found" };
+  }
+  if (!Number.isInteger(idx) || idx < 0 || idx >= meta.chapters.length) {
+    return { ok: false, reason: "chapter-not-found" };
+  }
+  const chapter = meta.chapters[idx]!;
+  const bytes = await readFile(join(bookDir(id), "book.pdf"));
+  const doc = await loadPdf(bytes);
+  const text = await extractChapterText(doc, chapter.startPage, chapter.endPage);
+  return { ok: true, title: chapter.title, text };
 }
 
 export async function deleteBook(id: string): Promise<boolean> {

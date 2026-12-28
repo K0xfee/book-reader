@@ -6,12 +6,9 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-008
-  title: "Book API: upload + outline meta, list, get, delete"
-  status: done
 - id: T-009
   title: Chapter text extraction endpoint
-  status: todo
+  status: done
 - id: T-010
   title: "Frontend: book list + import via API (drop IndexedDB)"
   status: todo
