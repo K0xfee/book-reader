@@ -26,5 +26,8 @@
 - id: T-008
   title: "Book API: upload + outline meta, list, get, delete"
   status: done
+- id: T-009
+  title: Chapter text extraction endpoint
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
