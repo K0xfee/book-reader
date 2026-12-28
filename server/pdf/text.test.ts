@@ -191,9 +191,13 @@ describe("extractChapterBlocks", () => {
       [
         item("Ngai ", 700, { size: 10, fontName: "Body" }),
         item("o", 700, { size: 10, fontName: "Accent" }),
-        item(" tren moi loai, xuyen th", 700, { size: 10, fontName: "Body" }),
+        item(" tren moi lo", 700, { size: 10, fontName: "Body" }),
         item("a", 700, { size: 10, fontName: "Accent" }),
-        item("u moi su va trong moi nguoi.", 700, { size: 10, eol: true, fontName: "Body" }),
+        item("i, xuyen th", 700, { size: 10, fontName: "Body" }),
+        item("a", 700, { size: 10, fontName: "Accent" }),
+        item("u moi su va trong moi ng", 700, { size: 10, fontName: "Body" }),
+        item("u", 700, { size: 10, fontName: "Accent" }),
+        item("oi.", 700, { size: 10, eol: true, fontName: "Body" }),
       ],
     ]);
 
@@ -201,6 +205,76 @@ describe("extractChapterBlocks", () => {
       {
         type: "paragraph",
         runs: [{ text: "Ngai o tren moi loai, xuyen thau moi su va trong moi nguoi." }],
+      },
+    ]);
+  });
+
+  it("bolds a mid-word emphasis cluster and makes its opening line a heading", async () => {
+    const doc = fakeDoc([
+      [
+        item("Body te", 700, { size: 10, fontName: "Bbase", x: 50, width: 300 }),
+        item("x", 700, { size: 10, fontName: "Bacc" }),
+        item("t goes he", 700, { size: 10, fontName: "Bbase" }),
+        item("r", 700, { size: 10, fontName: "Bacc" }),
+        item("e.", 700, { size: 10, eol: true, fontName: "Bbase" }),
+        item("More bo", 685, { size: 10, fontName: "Bbase", x: 50, width: 300 }),
+        item("d", 685, { size: 10, fontName: "Bacc" }),
+        item("y text ri", 685, { size: 10, fontName: "Bbase" }),
+        item("g", 685, { size: 10, fontName: "Bacc" }),
+        item("ht.", 685, { size: 10, eol: true, fontName: "Bbase" }),
+        item("I. Ngu", 660, { size: 10, fontName: "Hbase", x: 50, width: 150 }),
+        item("o", 660, { size: 10, fontName: "Hacc" }),
+        item("i de", 660, { size: 10, fontName: "Hbase" }),
+        item("f", 660, { size: 10, fontName: "Hacc" }),
+        item("gh.", 660, { size: 10, eol: true, fontName: "Hbase" }),
+      ],
+    ]);
+
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      {
+        type: "paragraph",
+        runs: [{ text: "Body text goes here. More body text right." }],
+      },
+      { type: "heading", level: 3, text: "I. Nguoi defgh." },
+    ]);
+  });
+
+  it("keeps the body paragraph after a body-size bold heading separate", async () => {
+    const doc = fakeDoc([
+      [
+        item("A normal body paragraph that opens the chapter here.", 700, {
+          size: 10,
+          eol: true,
+          fontName: "Body",
+          x: 50,
+          width: 300,
+        }),
+        item("I. Heading bold line here.", 680, {
+          size: 10,
+          eol: true,
+          fontName: "Emph",
+          x: 50,
+          width: 200,
+        }),
+        item("Thanh Paul wrote more body text right below.", 668, {
+          size: 10,
+          eol: true,
+          fontName: "Body",
+          x: 50,
+          width: 300,
+        }),
+      ],
+    ]);
+
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      {
+        type: "paragraph",
+        runs: [{ text: "A normal body paragraph that opens the chapter here." }],
+      },
+      { type: "heading", level: 3, text: "I. Heading bold line here." },
+      {
+        type: "paragraph",
+        runs: [{ text: "Thanh Paul wrote more body text right below." }],
       },
     ]);
   });

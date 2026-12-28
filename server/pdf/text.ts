@@ -22,6 +22,9 @@ const CENTER_MAX_WIDTH_RATIO = 0.9;
 const LIST_INDENT_FACTOR = 2;
 const BULLET_MARKER = /^[-•–]\s+/;
 const ORDERED_MARKER = /^\d{1,3}[.)]\s+/;
+// A bold paragraph-opening line led by a Roman-numeral or numeric outline marker
+// is a heading even at body size and left-aligned (e.g. "I. …", "II. …").
+const HEADING_MARKER = /^\s*(?:[IVXLCDM]{1,4}|\d{1,3})[.)]\s/;
 
 interface TextItem {
   str: string;
@@ -217,27 +220,6 @@ function bodySize(lines: Line[]): number {
   return size || 1;
 }
 
-function bodyFont(lines: Line[]): string | undefined {
-  const weights = new Map<string, number>();
-  for (const line of lines) {
-    for (const run of line.runs) {
-      if (!run.fontName) {
-        continue;
-      }
-      weights.set(run.fontName, (weights.get(run.fontName) ?? 0) + run.text.length);
-    }
-  }
-  let font: string | undefined;
-  let best = -1;
-  for (const [candidate, weight] of weights) {
-    if (weight > best) {
-      best = weight;
-      font = candidate;
-    }
-  }
-  return font;
-}
-
 function bodyBounds(lines: Line[]): { left: number; right: number } {
   let left = Infinity;
   let right = -Infinity;
@@ -251,44 +233,139 @@ function bodyBounds(lines: Line[]): { left: number; right: number } {
   return left === Infinity ? { left: 0, right: 0 } : { left, right };
 }
 
-// Vietnamese PDFs often render accented glyphs from a separate font subset,
-// splitting a word mid-token (e.g. "đượ" + "c"). Such a subset glues directly to
-// another font inside a word. Collect those fonts so they are never mistaken for
-// stylistic emphasis — including where the subset also renders a whole short word.
-function glyphCoverageFonts(lines: Line[], font: string | undefined): Set<string> {
-  const coverage = new Set<string>();
+// Vietnamese PDFs embed each logical font as several subsets (a base subset plus
+// a subset carrying accented glyphs), with generic names and no weight metadata.
+// Group subsets into logical fonts by their dominant mid-word gluing partner: for
+// each font, pick the single other font it most often glues to inside a word, then
+// union those pairs. Cross-links between unrelated fonts stay small and are never a
+// font's maximum, so this keeps emphasis and body apart instead of collapsing them.
+const GLUE_NOISE_MIN = 3;
+
+function midWordGlues(lines: Line[]): Map<string, Map<string, number>> {
+  const counts = new Map<string, Map<string, number>>();
+  const bump = (a: string, b: string): void => {
+    let partners = counts.get(a);
+    if (!partners) {
+      partners = new Map();
+      counts.set(a, partners);
+    }
+    partners.set(b, (partners.get(b) ?? 0) + 1);
+  };
   for (const line of lines) {
     const runs = line.runs;
     for (let i = 0; i < runs.length - 1; i += 1) {
       const a = runs[i]!;
       const b = runs[i + 1]!;
-      if (a.fontName === b.fontName) {
+      if (!a.fontName || !b.fontName || a.fontName === b.fontName) {
         continue;
       }
       if (/\s$/.test(a.text) || /^\s/.test(b.text)) {
         continue;
       }
-      if (a.fontName && a.fontName !== font) {
-        coverage.add(a.fontName);
-      }
-      if (b.fontName && b.fontName !== font) {
-        coverage.add(b.fontName);
+      bump(a.fontName, b.fontName);
+      bump(b.fontName, a.fontName);
+    }
+  }
+  return counts;
+}
+
+function dominantPartner(partners: Map<string, number> | undefined): string | undefined {
+  if (!partners) {
+    return undefined;
+  }
+  let best: string | undefined;
+  let bestCount = 0;
+  for (const [font, count] of partners) {
+    if (count > bestCount) {
+      bestCount = count;
+      best = font;
+    }
+  }
+  return bestCount >= GLUE_NOISE_MIN ? best : undefined;
+}
+
+function logicalFonts(lines: Line[]): Map<string, string> {
+  const parent = new Map<string, string>();
+  const add = (x: string): void => {
+    if (!parent.has(x)) {
+      parent.set(x, x);
+    }
+  };
+  const find = (x: string): string => {
+    let root = x;
+    while (parent.get(root) !== root) {
+      root = parent.get(root)!;
+    }
+    let cur = x;
+    while (cur !== root) {
+      const next = parent.get(cur)!;
+      parent.set(cur, root);
+      cur = next;
+    }
+    return root;
+  };
+  const union = (a: string, b: string): void => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) {
+      parent.set(ra, rb);
+    }
+  };
+  for (const line of lines) {
+    for (const run of line.runs) {
+      if (run.fontName) {
+        add(run.fontName);
       }
     }
   }
-  return coverage;
+  const glues = midWordGlues(lines);
+  for (const font of [...parent.keys()]) {
+    const partner = dominantPartner(glues.get(font));
+    if (partner) {
+      add(partner);
+      union(font, partner);
+    }
+  }
+  const groups = new Map<string, string>();
+  for (const font of parent.keys()) {
+    groups.set(font, find(font));
+  }
+  return groups;
+}
+
+function bodyLogicalFont(lines: Line[], groups: Map<string, string>): string | undefined {
+  const weights = new Map<string, number>();
+  for (const line of lines) {
+    for (const run of line.runs) {
+      const group = run.fontName ? groups.get(run.fontName) : undefined;
+      if (!group) {
+        continue;
+      }
+      weights.set(group, (weights.get(group) ?? 0) + run.text.trim().length);
+    }
+  }
+  let body: string | undefined;
+  let best = -1;
+  for (const [group, weight] of weights) {
+    if (weight > best) {
+      best = weight;
+      body = group;
+    }
+  }
+  return body;
 }
 
 function isEmphasis(
   run: RawRun,
   line: Line,
-  font: string | undefined,
-  coverage: Set<string>,
+  groups: Map<string, string>,
+  bodyGroup: string | undefined,
 ): boolean {
-  if (!font || !run.fontName || run.fontName === font) {
+  if (!run.fontName || !bodyGroup) {
     return false;
   }
-  if (coverage.has(run.fontName)) {
+  const group = groups.get(run.fontName);
+  if (!group || group === bodyGroup) {
     return false;
   }
   const runLen = run.text.trim().length;
@@ -298,11 +375,12 @@ function isEmphasis(
   return runLen <= EMPHASIS_RUN_MAX || line.text.trim().length <= HEADING_MAX_CHARS;
 }
 
-function assignBold(lines: Line[], font: string | undefined): void {
-  const coverage = glyphCoverageFonts(lines, font);
+function assignBold(lines: Line[]): void {
+  const groups = logicalFonts(lines);
+  const bodyGroup = bodyLogicalFont(lines, groups);
   for (const line of lines) {
     for (const run of line.runs) {
-      run.bold = run.boldByName || isEmphasis(run, line, font, coverage);
+      run.bold = run.boldByName || isEmphasis(run, line, groups, bodyGroup);
     }
   }
 }
@@ -346,7 +424,13 @@ function isHeading(line: Line, body: number, bounds: { left: number; right: numb
   if (line.size >= body * HEADING_SIZE_THRESHOLD) {
     return true;
   }
-  return lineIsBold(line) && isCentered(line, bounds.left, bounds.right);
+  if (!lineIsBold(line)) {
+    return false;
+  }
+  if (isCentered(line, bounds.left, bounds.right)) {
+    return true;
+  }
+  return line.breakBefore && HEADING_MARKER.test(line.text);
 }
 
 function headingLevel(size: number, body: number): number {
@@ -525,7 +609,7 @@ export async function extractChapterBlocks(
     return [];
   }
 
-  assignBold(lines, bodyFont(lines));
+  assignBold(lines);
   const body = bodySize(lines);
   const bounds = bodyBounds(lines);
 
