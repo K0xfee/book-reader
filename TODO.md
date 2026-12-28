@@ -6,13 +6,10 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-019
-  title: IndexedDB book store (thư viện sách bền trong browser)
-  status: done
 - id: T-020
   title: "Local-first: src/api/books.ts parse + lưu trong browser, bỏ phụ thuộc
     server"
-  status: todo
+  status: done
 - id: T-021
   title: "PWA: manifest + service worker (offline) + cài như app trên mobile"
   status: todo

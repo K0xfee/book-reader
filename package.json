@@ -4,11 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n web,server -c blue,green \"npm:dev:web\" \"npm:dev:server\"",
-    "dev:web": "vite",
-    "dev:server": "tsx watch server/main.ts",
+    "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "start": "NODE_ENV=production tsx server/main.ts",
+    "start": "NODE_ENV=production PORT=3007 tsx server/main.ts",
     "serve": "npm run build && npm run start",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

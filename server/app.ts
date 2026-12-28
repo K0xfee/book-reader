@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
-import { books } from "./routes/books.ts";
 
 export interface CreateAppOptions {
   serveStaticDist?: boolean;
@@ -13,7 +12,6 @@ export function createApp(options: CreateAppOptions = {}): Hono {
   const app = new Hono();
 
   app.get("/api/health", (c) => c.json({ ok: true }));
-  app.route("/api/books", books);
 
   if (options.serveStaticDist && options.distDir) {
     registerStatic(app, options.distDir);

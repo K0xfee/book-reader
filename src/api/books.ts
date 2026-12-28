@@ -1,9 +1,18 @@
-export interface Chapter {
-  title: string;
-  startPage: number;
-  endPage: number;
-  level?: number;
-}
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import { loadPdf } from "../pdf/loader";
+import { extractChapters } from "../pdf/outline";
+import { extractChapterBlocks } from "../pdf/text";
+import {
+  deleteBook as removeBook,
+  getBytes,
+  getMeta,
+  listMeta,
+  putBook,
+  requestPersistentStorage,
+} from "../storage/book-store";
+import type { Chapter, ChapterBlock, TextRun } from "../types";
+
+export type { Chapter, ChapterBlock, TextRun };
 
 export interface BookMeta {
   id: string;
@@ -21,16 +30,6 @@ export interface BookListItem {
   addedAt: string;
 }
 
-export interface TextRun {
-  text: string;
-  bold?: boolean;
-}
-
-export type ChapterBlock =
-  | { type: "heading"; level: number; text: string }
-  | { type: "paragraph"; runs: TextRun[] }
-  | { type: "list"; items: TextRun[][] };
-
 export interface ChapterText {
   title: string;
   blocks: ChapterBlock[];
@@ -46,60 +45,108 @@ export class ApiError extends Error {
   }
 }
 
-const BASE = "/api/books";
+let persistRequested = false;
+let openDoc: { id: string; doc: PDFDocumentProxy } | null = null;
 
-async function errorMessage(res: Response): Promise<string> {
-  try {
-    const body = (await res.json()) as { error?: unknown };
-    if (body && typeof body.error === "string") {
-      return body.error;
-    }
-  } catch {
-    // fall through to status-based message
+async function ensurePersistent(): Promise<void> {
+  if (persistRequested) {
+    return;
   }
-  return `HTTP ${res.status}`;
+  persistRequested = true;
+  await requestPersistentStorage();
 }
 
-async function send(url: string, init?: RequestInit): Promise<Response> {
-  let res: Response;
-  try {
-    res = await fetch(url, init);
-  } catch (err) {
-    throw new ApiError(err instanceof Error ? err.message : "network error");
+function closeOpenDoc(id?: string): void {
+  if (openDoc && (id === undefined || openDoc.id === id)) {
+    void openDoc.doc.loadingTask.destroy();
+    openDoc = null;
   }
-  if (!res.ok) {
-    throw new ApiError(await errorMessage(res), res.status);
+}
+
+async function openBookDoc(id: string): Promise<PDFDocumentProxy> {
+  if (openDoc && openDoc.id === id) {
+    return openDoc.doc;
   }
-  return res;
+  closeOpenDoc();
+  const bytes = await getBytes(id);
+  if (!bytes) {
+    throw new ApiError("not found", 404);
+  }
+  const doc = await loadPdf(new Uint8Array(bytes));
+  openDoc = { id, doc };
+  return doc;
+}
+
+function titleFromFileName(fileName: string): string {
+  return fileName.replace(/\.pdf$/i, "");
 }
 
 export async function listBooks(): Promise<BookListItem[]> {
-  const res = await send(BASE);
-  return (await res.json()) as BookListItem[];
+  const metas = await listMeta();
+  return metas.map((meta) => ({
+    id: meta.id,
+    title: meta.title,
+    fileName: meta.fileName,
+    chapterCount: meta.chapters.length,
+    addedAt: meta.addedAt,
+  }));
 }
 
 export async function getBook(id: string): Promise<BookMeta> {
-  const res = await send(`${BASE}/${encodeURIComponent(id)}`);
-  return (await res.json()) as BookMeta;
+  const meta = await getMeta(id);
+  if (!meta) {
+    throw new ApiError("not found", 404);
+  }
+  return meta;
 }
 
 export async function getChapterText(
   id: string,
   idx: number,
 ): Promise<ChapterText> {
-  const res = await send(
-    `${BASE}/${encodeURIComponent(id)}/chapters/${idx}`,
+  const meta = await getMeta(id);
+  if (!meta) {
+    throw new ApiError("not found", 404);
+  }
+  if (!Number.isInteger(idx) || idx < 0 || idx >= meta.chapters.length) {
+    throw new ApiError("not found", 404);
+  }
+  const chapter = meta.chapters[idx]!;
+  const doc = await openBookDoc(id);
+  const blocks = await extractChapterBlocks(
+    doc,
+    chapter.startPage,
+    chapter.endPage,
   );
-  return (await res.json()) as ChapterText;
+  return { title: chapter.title, blocks };
 }
 
 export async function uploadBook(file: File): Promise<BookMeta> {
-  const form = new FormData();
-  form.append("file", file);
-  const res = await send(BASE, { method: "POST", body: form });
-  return (await res.json()) as BookMeta;
+  await ensurePersistent();
+  const buffer = await file.arrayBuffer();
+
+  let chapters: Chapter[];
+  try {
+    const doc = await loadPdf(new Uint8Array(buffer));
+    chapters = await extractChapters(doc);
+    void doc.loadingTask.destroy();
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new ApiError(`failed to parse PDF: ${reason}`);
+  }
+
+  const meta: BookMeta = {
+    id: crypto.randomUUID(),
+    title: titleFromFileName(file.name),
+    fileName: file.name,
+    chapters,
+    addedAt: new Date().toISOString(),
+  };
+  await putBook(meta, buffer);
+  return meta;
 }
 
 export async function deleteBook(id: string): Promise<void> {
-  await send(`${BASE}/${encodeURIComponent(id)}`, { method: "DELETE" });
+  closeOpenDoc(id);
+  await removeBook(id);
 }
