@@ -29,5 +29,8 @@
 - id: T-009
   title: Chapter text extraction endpoint
   status: done
+- id: T-010
+  title: "Frontend: book list + import via API (drop IndexedDB)"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
