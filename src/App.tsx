@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent } from "react";
 import { loadPdf } from "./pdf/loader";
 import { extractChapters } from "./pdf/outline";
 import { addBook, listBooks } from "./storage/books-db";
+import { getPosition } from "./storage/reading-position";
 import { ReaderPage } from "./features/reader/ReaderPage";
 import type { BookMeta } from "./types";
 
@@ -48,7 +49,8 @@ export function App() {
   }
 
   function handleSelect(id: string): void {
-    setView({ name: "reader", bookId: id, chapterIdx: 0 });
+    const chapterIdx = getPosition(id)?.chapterIdx ?? 0;
+    setView({ name: "reader", bookId: id, chapterIdx });
   }
 
   if (view.name === "reader") {

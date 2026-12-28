@@ -14,3 +14,10 @@ export interface Book {
 }
 
 export type BookMeta = Omit<Book, "data">;
+
+export interface ReadingPosition {
+  chapterIdx: number;
+  pageIdx: number;
+  scrollRatio: number;
+  updatedAt: number;
+}
