@@ -6,6 +6,8 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-[]
+- id: T-015
+  title: "Import: tách bold/highlight đáng tin + nhận heading cỡ-body in đậm"
+  status: todo
 ```
 <!-- claude-tool:tasks-end -->
