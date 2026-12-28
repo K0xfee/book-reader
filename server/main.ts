@@ -1,12 +1,14 @@
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import { Hono } from "hono";
-import { books } from "./routes/books.ts";
+import { createApp } from "./app.ts";
 import { ensureStorage } from "./storage.ts";
 
-const app = new Hono();
+const serverDir = dirname(fileURLToPath(import.meta.url));
+const distDir = join(serverDir, "..", "dist");
+const production = process.env.NODE_ENV === "production";
 
-app.get("/api/health", (c) => c.json({ ok: true }));
-app.route("/api/books", books);
+const app = createApp({ serveStaticDist: production, distDir });
 
 const port = Number(process.env.PORT ?? 3017);
 
@@ -17,6 +19,9 @@ process.on("unhandledRejection", (reason) => {
 
 async function main(): Promise<void> {
   await ensureStorage();
+  if (production) {
+    console.log(`serving static from ${distDir}`);
+  }
   serve({ fetch: app.fetch, port }, (info) => {
     console.log(`backend listening on http://127.0.0.1:${info.port}`);
   });

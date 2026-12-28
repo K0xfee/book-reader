@@ -8,6 +8,8 @@
     "dev:web": "vite",
     "dev:server": "tsx watch server/main.ts",
     "build": "tsc --noEmit && vite build",
+    "start": "NODE_ENV=production tsx server/main.ts",
+    "serve": "npm run build && npm run start",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --ext .ts,.tsx",
