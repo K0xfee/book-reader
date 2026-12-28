@@ -1,12 +1,18 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { loadPdf } from "./pdf/loader";
 import { extractChapters } from "./pdf/outline";
-import { addBook, getBook, listBooks } from "./storage/books-db";
+import { addBook, listBooks } from "./storage/books-db";
+import { ReaderPage } from "./features/reader/ReaderPage";
 import type { BookMeta } from "./types";
+
+type View =
+  | { name: "list" }
+  | { name: "reader"; bookId: string; chapterIdx: number };
 
 export function App() {
   const [books, setBooks] = useState<BookMeta[]>([]);
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<View>({ name: "list" });
 
   useEffect(() => {
     void refresh();
@@ -41,9 +47,21 @@ export function App() {
     }
   }
 
-  async function handleSelect(id: string): Promise<void> {
-    const book = await getBook(id);
-    console.log(book?.chapters);
+  function handleSelect(id: string): void {
+    setView({ name: "reader", bookId: id, chapterIdx: 0 });
+  }
+
+  if (view.name === "reader") {
+    return (
+      <ReaderPage
+        bookId={view.bookId}
+        chapterIdx={view.chapterIdx}
+        onBack={() => setView({ name: "list" })}
+        onChapterChange={(chapterIdx) =>
+          setView({ name: "reader", bookId: view.bookId, chapterIdx })
+        }
+      />
+    );
   }
 
   return (
@@ -62,7 +80,7 @@ export function App() {
       <ul>
         {books.map((book) => (
           <li key={book.id}>
-            <button type="button" onClick={() => void handleSelect(book.id)}>
+            <button type="button" onClick={() => handleSelect(book.id)}>
               {book.title} — {book.chapters.length} chapters
             </button>
           </li>
