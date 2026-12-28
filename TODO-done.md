@@ -47,5 +47,8 @@
 - id: T-015
   title: "Import: tách bold/highlight đáng tin + nhận heading cỡ-body in đậm"
   status: done
+- id: T-016
+  title: "Reader: document-scroll để ẩn address bar + URL routing giữ view khi reload"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->

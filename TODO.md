@@ -6,8 +6,6 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-016
-  title: "Reader: document-scroll để ẩn address bar + URL routing giữ view khi reload"
-  status: done
+[]
 ```
 <!-- claude-tool:tasks-end -->
