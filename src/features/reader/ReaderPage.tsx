@@ -195,6 +195,7 @@ export function ReaderPage({
       <footer className={styles.footer}>
         <button
           type="button"
+          className={styles.navButton}
           disabled={chapterIdx <= 0}
           onClick={() => onChapterChange(chapterIdx - 1)}
         >
@@ -203,6 +204,7 @@ export function ReaderPage({
         <span className={styles.chapterTitle}>{chapter?.title}</span>
         <button
           type="button"
+          className={styles.navButton}
           disabled={chapterIdx >= total - 1}
           onClick={() => onChapterChange(chapterIdx + 1)}
         >
