@@ -20,6 +20,11 @@ export interface BookListItem {
   addedAt: string;
 }
 
+export interface ChapterText {
+  title: string;
+  text: string;
+}
+
 export class ApiError extends Error {
   readonly status: number | undefined;
 
@@ -65,6 +70,16 @@ export async function listBooks(): Promise<BookListItem[]> {
 export async function getBook(id: string): Promise<BookMeta> {
   const res = await send(`${BASE}/${encodeURIComponent(id)}`);
   return (await res.json()) as BookMeta;
+}
+
+export async function getChapterText(
+  id: string,
+  idx: number,
+): Promise<ChapterText> {
+  const res = await send(
+    `${BASE}/${encodeURIComponent(id)}/chapters/${idx}`,
+  );
+  return (await res.json()) as ChapterText;
 }
 
 export async function uploadBook(file: File): Promise<BookMeta> {

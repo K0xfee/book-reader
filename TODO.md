@@ -6,11 +6,8 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-010
-  title: "Frontend: book list + import via API (drop IndexedDB)"
-  status: done
 - id: T-011
   title: "Frontend: text reader + chapter index + real font-size + reading position"
-  status: todo
+  status: done
 ```
 <!-- claude-tool:tasks-end -->

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  SCALE_DEFAULT,
-  SCALE_MAX,
-  SCALE_MIN,
-  getScale,
-  setScale,
+  FONT_SIZE_DEFAULT,
+  FONT_SIZE_MAX,
+  FONT_SIZE_MIN,
+  getFontSize,
+  setFontSize,
 } from "./font-size";
 
 function makeStorage(): Storage {
@@ -30,27 +30,27 @@ describe("font-size", () => {
     vi.unstubAllGlobals();
   });
 
-  it("returns the default scale when nothing is stored", () => {
-    expect(getScale()).toBe(SCALE_DEFAULT);
+  it("returns the default size when nothing is stored", () => {
+    expect(getFontSize()).toBe(FONT_SIZE_DEFAULT);
   });
 
   it("round-trips a value through localStorage", () => {
-    setScale(2.0);
-    expect(getScale()).toBe(2.0);
+    setFontSize(20);
+    expect(getFontSize()).toBe(20);
   });
 
   it("clamps above the maximum", () => {
-    setScale(10);
-    expect(getScale()).toBe(SCALE_MAX);
+    setFontSize(100);
+    expect(getFontSize()).toBe(FONT_SIZE_MAX);
   });
 
   it("clamps below the minimum", () => {
-    setScale(0.1);
-    expect(getScale()).toBe(SCALE_MIN);
+    setFontSize(1);
+    expect(getFontSize()).toBe(FONT_SIZE_MIN);
   });
 
   it("falls back to the default for an invalid stored value", () => {
-    localStorage.setItem("books.scale", "not-a-number");
-    expect(getScale()).toBe(SCALE_DEFAULT);
+    localStorage.setItem("books.fontSize", "not-a-number");
+    expect(getFontSize()).toBe(FONT_SIZE_DEFAULT);
   });
 });

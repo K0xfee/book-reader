@@ -1,28 +1,32 @@
-import { SCALE_MAX, SCALE_MIN, SCALE_STEP } from "../../storage/font-size";
+import {
+  FONT_SIZE_MAX,
+  FONT_SIZE_MIN,
+  FONT_SIZE_STEP,
+} from "../../storage/font-size";
 import styles from "./reader.module.css";
 
 interface FontSizeControlProps {
-  scale: number;
-  onChange: (scale: number) => void;
+  fontSize: number;
+  onChange: (fontSize: number) => void;
 }
 
-export function FontSizeControl({ scale, onChange }: FontSizeControlProps) {
+export function FontSizeControl({ fontSize, onChange }: FontSizeControlProps) {
   return (
     <div className={styles.fontControl}>
       <button
         type="button"
         aria-label="Decrease font size"
-        disabled={scale <= SCALE_MIN}
-        onClick={() => onChange(scale - SCALE_STEP)}
+        disabled={fontSize <= FONT_SIZE_MIN}
+        onClick={() => onChange(fontSize - FONT_SIZE_STEP)}
       >
         –
       </button>
-      <span className={styles.scaleValue}>{scale.toFixed(2)}x</span>
+      <span className={styles.fontSizeValue}>{fontSize}px</span>
       <button
         type="button"
         aria-label="Increase font size"
-        disabled={scale >= SCALE_MAX}
-        onClick={() => onChange(scale + SCALE_STEP)}
+        disabled={fontSize >= FONT_SIZE_MAX}
+        onClick={() => onChange(fontSize + FONT_SIZE_STEP)}
       >
         +
       </button>

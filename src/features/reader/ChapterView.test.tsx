@@ -1,56 +1,52 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
-import type { Book } from "../../types";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { ChapterView } from "./ChapterView";
-
-vi.mock("../../pdf/loader", () => ({
-  loadPdf: vi.fn(async () => ({
-    loadingTask: { destroy: vi.fn(async () => undefined) },
-  })),
-}));
-
-vi.mock("../../pdf/render", () => ({
-  renderPage: vi.fn(async () => undefined),
-}));
-
-class FakeIntersectionObserver {
-  observe = vi.fn();
-  unobserve = vi.fn();
-  disconnect = vi.fn();
-}
-
-beforeEach(() => {
-  vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
-});
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
-function makeBook(startPage: number, endPage: number): Book {
-  return {
-    id: "book-1",
-    title: "Test Book",
-    fileName: "test.pdf",
-    data: new ArrayBuffer(8),
-    chapters: [{ title: "Chapter One", startPage, endPage }],
-    addedAt: 0,
-  };
-}
-
 describe("ChapterView", () => {
-  it("creates one canvas per page in the chapter range", () => {
+  it("renders one paragraph per double-newline block", () => {
     const { container } = render(
-      <ChapterView book={makeBook(2, 5)} chapterIdx={0} scale={1.5} />,
+      <ChapterView text={"First block.\n\nSecond block.\n\nThird."} fontSize={18} />,
     );
-    expect(container.querySelectorAll("canvas")).toHaveLength(4);
+    const paragraphs = container.querySelectorAll("p");
+    expect(paragraphs).toHaveLength(3);
+    expect(paragraphs[0]?.textContent).toBe("First block.");
+    expect(paragraphs[2]?.textContent).toBe("Third.");
   });
 
-  it("creates a single canvas for a one-page chapter", () => {
+  it("ignores empty blocks from extra blank lines", () => {
     const { container } = render(
-      <ChapterView book={makeBook(7, 7)} chapterIdx={0} scale={1.5} />,
+      <ChapterView text={"A.\n\n\n\nB."} fontSize={18} />,
     );
-    expect(container.querySelectorAll("canvas")).toHaveLength(1);
+    expect(container.querySelectorAll("p")).toHaveLength(2);
+  });
+
+  it("applies the font size to the scroll container", () => {
+    const { container } = render(
+      <ChapterView text="Body." fontSize={22} />,
+    );
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.style.fontSize).toBe("22px");
+  });
+
+  it("emits a debounced scroll ratio via onProgress", () => {
+    vi.useFakeTimers();
+    const onProgress = vi.fn();
+    const { container } = render(
+      <ChapterView text="Body." fontSize={18} onProgress={onProgress} />,
+    );
+    const root = container.firstElementChild as HTMLElement;
+    Object.defineProperty(root, "scrollHeight", { value: 1000, configurable: true });
+    Object.defineProperty(root, "clientHeight", { value: 200, configurable: true });
+    root.scrollTop = 400;
+
+    fireEvent.scroll(root);
+    expect(onProgress).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(400);
+    expect(onProgress).toHaveBeenCalledWith(0.5);
   });
 });

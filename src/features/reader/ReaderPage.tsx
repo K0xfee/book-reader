@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getScale, setScale as persistScale } from "../../storage/font-size";
+import { getBook, getChapterText } from "../../api/books";
+import type { BookMeta } from "../../api/books";
+import {
+  getFontSize,
+  setFontSize as persistFontSize,
+} from "../../storage/font-size";
 import { getPosition, setPosition } from "../../storage/reading-position";
-import type { Book, ReadingPosition } from "../../types";
+import type { ReadingPosition } from "../../types";
 import { ChapterView } from "./ChapterView";
 import { FontSizeControl } from "./FontSizeControl";
 import styles from "./reader.module.css";
@@ -13,11 +18,10 @@ interface ReaderPageProps {
   onChapterChange: (chapterIdx: number) => void;
 }
 
-// Temporary stub: IndexedDB source removed in T-010; reader is rewired to the
-// API server in T-011. Returns null so the app builds and shows "Loading…".
-async function getBook(): Promise<Book | null> {
-  return null;
-}
+type ChapterState =
+  | { status: "loading" }
+  | { status: "ready"; text: string }
+  | { status: "error"; message: string };
 
 export function ReaderPage({
   bookId,
@@ -25,12 +29,17 @@ export function ReaderPage({
   onBack,
   onChapterChange,
 }: ReaderPageProps) {
-  const [book, setBook] = useState<Book | null>(null);
-  const [scale, setScale] = useState(getScale);
+  const [book, setBook] = useState<BookMeta | null>(null);
+  const [chapterState, setChapterState] = useState<ChapterState>({
+    status: "loading",
+  });
+  const [fontSize, setFontSizeState] = useState(getFontSize);
+  const [indexOpen, setIndexOpen] = useState(false);
+
   const restoreRef = useRef<ReadingPosition | null>(null);
   const restoreBookRef = useRef<string | null>(null);
   const shownChapterRef = useRef<number | null>(null);
-  const initialRef = useRef({ pageIdx: 0, scrollRatio: 0 });
+  const initialScrollRef = useRef(0);
 
   if (restoreBookRef.current !== bookId) {
     restoreBookRef.current = bookId;
@@ -42,44 +51,72 @@ export function ReaderPage({
     shownChapterRef.current = chapterIdx;
     const saved = restoreRef.current;
     if (saved && saved.chapterIdx === chapterIdx) {
-      initialRef.current = {
-        pageIdx: saved.pageIdx,
-        scrollRatio: saved.scrollRatio,
-      };
+      initialScrollRef.current = saved.scrollRatio;
       restoreRef.current = null;
     } else {
-      initialRef.current = { pageIdx: 0, scrollRatio: 0 };
+      initialScrollRef.current = 0;
     }
   }
 
-  const changeScale = (next: number) => {
-    persistScale(next);
-    setScale(getScale());
+  const changeFontSize = (next: number): void => {
+    persistFontSize(next);
+    setFontSizeState(getFontSize());
   };
 
   const handleProgress = useCallback(
-    ({ pageIdx, scrollRatio }: { pageIdx: number; scrollRatio: number }) => {
-      setPosition(bookId, {
-        chapterIdx,
-        pageIdx,
-        scrollRatio,
-        updatedAt: Date.now(),
-      });
+    (scrollRatio: number) => {
+      setPosition(bookId, { chapterIdx, scrollRatio, updatedAt: Date.now() });
     },
     [bookId, chapterIdx],
   );
 
+  const selectChapter = (idx: number): void => {
+    setIndexOpen(false);
+    if (idx !== chapterIdx) {
+      onChapterChange(idx);
+    }
+  };
+
   useEffect(() => {
     let cancelled = false;
-    void getBook().then((found) => {
-      if (!cancelled) {
-        setBook(found ?? null);
-      }
-    });
+    void getBook(bookId)
+      .then((meta) => {
+        if (!cancelled) {
+          setBook(meta);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBook(null);
+        }
+      });
     return () => {
       cancelled = true;
     };
   }, [bookId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setChapterState({ status: "loading" });
+    void getChapterText(bookId, chapterIdx)
+      .then((res) => {
+        if (!cancelled) {
+          setChapterState({ status: "ready", text: res.text });
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setChapterState({
+            status: "error",
+            message:
+              err instanceof Error ? err.message : "Failed to load chapter",
+          });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bookId, chapterIdx]);
 
   if (!book) {
     return <p>Loading…</p>;
@@ -87,7 +124,6 @@ export function ReaderPage({
 
   const total = book.chapters.length;
   const chapter = book.chapters[chapterIdx];
-  const initial = initialRef.current;
 
   return (
     <div className={styles.reader}>
@@ -95,20 +131,59 @@ export function ReaderPage({
         <button type="button" onClick={onBack}>
           ← Back
         </button>
+        <button
+          type="button"
+          className={styles.menuButton}
+          aria-label="Toggle chapter index"
+          onClick={() => setIndexOpen((open) => !open)}
+        >
+          ☰
+        </button>
         <span className={styles.title}>{book.title}</span>
-        <FontSizeControl scale={scale} onChange={changeScale} />
+        <FontSizeControl fontSize={fontSize} onChange={changeFontSize} />
         <span className={styles.counter}>
           {chapterIdx + 1} / {total}
         </span>
       </header>
-      <ChapterView
-        book={book}
-        chapterIdx={chapterIdx}
-        scale={scale}
-        initialPageIdx={initial.pageIdx}
-        initialScrollRatio={initial.scrollRatio}
-        onProgress={handleProgress}
-      />
+
+      {indexOpen && (
+        <nav className={styles.index}>
+          <ul className={styles.indexList}>
+            {book.chapters.map((ch, idx) => (
+              <li key={idx}>
+                <button
+                  type="button"
+                  className={
+                    idx === chapterIdx
+                      ? `${styles.indexItem} ${styles.indexItemActive}`
+                      : styles.indexItem
+                  }
+                  onClick={() => selectChapter(idx)}
+                >
+                  <span className={styles.indexNumber}>{idx + 1}</span>
+                  <span className={styles.indexTitle}>{ch.title}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
+      {chapterState.status === "loading" && (
+        <p className={styles.notice}>Loading chapter…</p>
+      )}
+      {chapterState.status === "error" && (
+        <p className={styles.error}>{chapterState.message}</p>
+      )}
+      {chapterState.status === "ready" && (
+        <ChapterView
+          text={chapterState.text}
+          fontSize={fontSize}
+          initialScrollRatio={initialScrollRef.current}
+          onProgress={handleProgress}
+        />
+      )}
+
       <footer className={styles.footer}>
         <button
           type="button"

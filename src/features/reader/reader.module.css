@@ -1,19 +1,21 @@
 .reader {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
   background: #ffffff;
   border-bottom: 1px solid #ddd;
+}
+
+.menuButton {
+  flex: none;
 }
 
 .title {
@@ -35,36 +37,90 @@
   gap: 0.5rem;
 }
 
-.scaleValue {
+.fontSizeValue {
   min-width: 3.5rem;
   text-align: center;
   color: #666;
   font-variant-numeric: tabular-nums;
 }
 
-.chapter {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 0;
+.index {
+  position: absolute;
+  top: 3rem;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  max-height: 70vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-bottom: 1px solid #ddd;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.pageWrapper {
+.indexList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.indexItem {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
   width: 100%;
-  display: flex;
-  justify-content: center;
+  padding: 0.6rem 1rem;
+  border: none;
+  border-bottom: 1px solid #eee;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
 }
 
-.pageCanvas {
-  max-width: 100%;
-  height: auto;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+.indexItemActive {
+  background: #eef4ff;
+  font-weight: 600;
+}
+
+.indexNumber {
+  flex: none;
+  min-width: 2rem;
+  color: #999;
+  font-variant-numeric: tabular-nums;
+}
+
+.indexTitle {
+  flex: 1;
+}
+
+.chapter {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  max-width: 42rem;
+  width: 100%;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+.paragraph {
+  margin: 0 0 1em;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.notice,
+.error {
+  flex: 1;
+  padding: 1rem 1.25rem;
+  color: #666;
+}
+
+.error {
+  color: #b00020;
 }
 
 .footer {
-  position: sticky;
-  bottom: 0;
   display: flex;
   align-items: center;
   gap: 0.75rem;

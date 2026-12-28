@@ -32,7 +32,7 @@ function stubCookie(): void {
 }
 
 function pos(overrides: Partial<ReadingPosition> = {}): ReadingPosition {
-  return { chapterIdx: 0, pageIdx: 0, scrollRatio: 0, updatedAt: 0, ...overrides };
+  return { chapterIdx: 0, scrollRatio: 0, updatedAt: 0, ...overrides };
 }
 
 function cookieBytes(): number {
@@ -54,7 +54,7 @@ describe("reading-position", () => {
   });
 
   it("round-trips a position through the cookie", () => {
-    const p = pos({ chapterIdx: 3, pageIdx: 7, scrollRatio: 0.42, updatedAt: 100 });
+    const p = pos({ chapterIdx: 3, scrollRatio: 0.42, updatedAt: 100 });
     setPosition("book-1", p);
     expect(getPosition("book-1")).toEqual(p);
   });
