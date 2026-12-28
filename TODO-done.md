@@ -14,5 +14,8 @@
 - id: T-004
   title: Font-size (zoom) control + persist
   status: done
+- id: T-005
+  title: Cookie-based reading position + restore
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
