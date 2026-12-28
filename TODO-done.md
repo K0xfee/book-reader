@@ -59,5 +59,9 @@
 - id: T-019
   title: IndexedDB book store (thư viện sách bền trong browser)
   status: done
+- id: T-020
+  title: "Local-first: src/api/books.ts parse + lưu trong browser, bỏ phụ thuộc
+    server"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
