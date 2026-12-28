@@ -5,9 +5,11 @@ import { extractChapterBlocks } from "../pdf/text";
 import {
   deleteBook as removeBook,
   getBytes,
+  getCachedChapter,
   getMeta,
   listMeta,
   putBook,
+  putCachedChapter,
   requestPersistentStorage,
 } from "../storage/book-store";
 import type { Chapter, ChapterBlock, TextRun } from "../types";
@@ -111,6 +113,10 @@ export async function getChapterText(
   if (!Number.isInteger(idx) || idx < 0 || idx >= meta.chapters.length) {
     throw new ApiError("not found", 404);
   }
+  const cached = await getCachedChapter(id, idx);
+  if (cached) {
+    return cached;
+  }
   const chapter = meta.chapters[idx]!;
   const doc = await openBookDoc(id);
   const blocks = await extractChapterBlocks(
@@ -118,7 +124,9 @@ export async function getChapterText(
     chapter.startPage,
     chapter.endPage,
   );
-  return { title: chapter.title, blocks };
+  const result: ChapterText = { title: chapter.title, blocks };
+  await putCachedChapter(id, idx, result);
+  return result;
 }
 
 export async function uploadBook(file: File): Promise<BookMeta> {
