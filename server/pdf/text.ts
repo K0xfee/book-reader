@@ -10,24 +10,41 @@ const HEADING_L1_RATIO = 1.6;
 const HEADING_L2_RATIO = 1.3;
 // Vertical gap larger than this multiple of the line size starts a new paragraph.
 const PARA_GAP_FACTOR = 1.5;
+// Running headers/footers are short; longer edge lines are treated as body.
+const HEADER_MAX_CHARS = 60;
+// A run in a non-body font no longer than this (or on a short line) is emphasis.
+const EMPHASIS_RUN_MAX = 60;
+const CENTER_MIN_INSET_RATIO = 0.08;
+const CENTER_BALANCE_RATIO = 0.15;
+const CENTER_MAX_WIDTH_RATIO = 0.9;
 
 interface TextItem {
   str: string;
   hasEOL: boolean;
   transform: number[];
   fontName?: string;
+  width?: number;
 }
 
 interface FontStyle {
   fontFamily?: string;
 }
 
+interface RawRun {
+  text: string;
+  fontName?: string;
+  boldByName: boolean;
+  bold: boolean;
+}
+
 interface Line {
   y: number;
   page: number;
   size: number;
+  left: number;
+  right: number;
   text: string;
-  runs: TextRun[];
+  runs: RawRun[];
   breakBefore: boolean;
 }
 
@@ -37,7 +54,7 @@ function isTextItem(item: unknown): item is TextItem {
 
 function itemSize(item: TextItem): number {
   const scale = Math.abs(item.transform[0] ?? 0);
-  return Math.round(scale) || 1;
+  return Math.round(scale * 10) / 10 || 1;
 }
 
 function isBold(
@@ -57,22 +74,31 @@ function isBold(
   return false;
 }
 
-function pushRun(runs: TextRun[], text: string, bold: boolean): void {
+function pushRawRun(
+  runs: RawRun[],
+  text: string,
+  fontName: string | undefined,
+  boldByName: boolean,
+): void {
   if (text.length === 0) {
     return;
   }
   const last = runs[runs.length - 1];
-  if (last && Boolean(last.bold) === bold) {
+  if (last && last.boldByName === boldByName && last.fontName === fontName) {
     last.text += text;
     return;
   }
-  runs.push(bold ? { text, bold: true } : { text });
+  const run: RawRun = { text, boldByName, bold: boldByName };
+  if (fontName !== undefined) {
+    run.fontName = fontName;
+  }
+  runs.push(run);
 }
 
-function collapseRuns(runs: TextRun[]): TextRun[] {
-  const collapsed: TextRun[] = [];
+function collapseRuns(runs: RawRun[]): RawRun[] {
+  const collapsed: RawRun[] = [];
   for (const run of runs) {
-    pushRun(collapsed, run.text.replace(/[ \t]+/g, " "), Boolean(run.bold));
+    pushRawRun(collapsed, run.text.replace(/[ \t]+/g, " "), run.fontName, run.boldByName);
   }
   if (collapsed.length > 0) {
     collapsed[0]!.text = collapsed[0]!.text.replace(/^ +/, "");
@@ -83,10 +109,12 @@ function collapseRuns(runs: TextRun[]): TextRun[] {
 }
 
 function finalizeLine(
-  rawRuns: TextRun[],
+  rawRuns: RawRun[],
   sizes: Map<number, number>,
   y: number,
   page: number,
+  left: number,
+  right: number,
 ): Line | null {
   const runs = collapseRuns(rawRuns);
   const text = runs.map((run) => run.text).join("");
@@ -101,7 +129,7 @@ function finalizeLine(
       size = candidate;
     }
   }
-  return { y, page, size, text, runs, breakBefore: false };
+  return { y, page, size, left, right, text, runs, breakBefore: false };
 }
 
 function pageLines(
@@ -110,21 +138,32 @@ function pageLines(
   page: number,
 ): Line[] {
   const lines: Line[] = [];
-  let runs: TextRun[] = [];
+  let runs: RawRun[] = [];
   let sizes = new Map<number, number>();
   let lineY = 0;
+  let minX = Infinity;
+  let maxX = -Infinity;
   let open = false;
   let prevY: number | null = null;
 
   const closeLine = (): void => {
     if (open) {
-      const line = finalizeLine(runs, sizes, lineY, page);
+      const line = finalizeLine(
+        runs,
+        sizes,
+        lineY,
+        page,
+        minX === Infinity ? 0 : minX,
+        maxX === -Infinity ? 0 : maxX,
+      );
       if (line) {
         lines.push(line);
       }
     }
     runs = [];
     sizes = new Map();
+    minX = Infinity;
+    maxX = -Infinity;
     open = false;
   };
 
@@ -141,7 +180,11 @@ function pageLines(
       open = true;
     }
     const size = itemSize(item);
-    pushRun(runs, item.str, isBold(item, styles));
+    const x = typeof item.transform[4] === "number" ? item.transform[4] : 0;
+    const w = typeof item.width === "number" ? item.width : 0;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x + w);
+    pushRawRun(runs, item.str, item.fontName, isBold(item, styles));
     sizes.set(size, (sizes.get(size) ?? 0) + item.str.length);
     prevY = y;
     if (item.hasEOL) {
@@ -169,11 +212,99 @@ function bodySize(lines: Line[]): number {
   return size || 1;
 }
 
-function isHeading(line: Line, body: number): boolean {
-  return (
-    line.text.length <= HEADING_MAX_CHARS &&
-    line.size >= body * HEADING_SIZE_THRESHOLD
-  );
+function bodyFont(lines: Line[]): string | undefined {
+  const weights = new Map<string, number>();
+  for (const line of lines) {
+    for (const run of line.runs) {
+      if (!run.fontName) {
+        continue;
+      }
+      weights.set(run.fontName, (weights.get(run.fontName) ?? 0) + run.text.length);
+    }
+  }
+  let font: string | undefined;
+  let best = -1;
+  for (const [candidate, weight] of weights) {
+    if (weight > best) {
+      best = weight;
+      font = candidate;
+    }
+  }
+  return font;
+}
+
+function bodyBounds(lines: Line[]): { left: number; right: number } {
+  let left = Infinity;
+  let right = -Infinity;
+  for (const line of lines) {
+    if (line.right <= line.left) {
+      continue;
+    }
+    left = Math.min(left, line.left);
+    right = Math.max(right, line.right);
+  }
+  return left === Infinity ? { left: 0, right: 0 } : { left, right };
+}
+
+function isEmphasis(run: RawRun, line: Line, font: string | undefined): boolean {
+  if (!font || !run.fontName || run.fontName === font) {
+    return false;
+  }
+  const runLen = run.text.trim().length;
+  if (runLen === 0) {
+    return false;
+  }
+  return runLen <= EMPHASIS_RUN_MAX || line.text.trim().length <= HEADING_MAX_CHARS;
+}
+
+function assignBold(lines: Line[], font: string | undefined): void {
+  for (const line of lines) {
+    for (const run of line.runs) {
+      run.bold = run.boldByName || isEmphasis(run, line, font);
+    }
+  }
+}
+
+function lineIsBold(line: Line): boolean {
+  let bold = 0;
+  let total = 0;
+  for (const run of line.runs) {
+    const len = run.text.trim().length;
+    total += len;
+    if (run.bold) {
+      bold += len;
+    }
+  }
+  return total > 0 && bold / total >= 0.6;
+}
+
+function isCentered(line: Line, left: number, right: number): boolean {
+  const full = right - left;
+  if (full <= 0) {
+    return false;
+  }
+  const leftInset = line.left - left;
+  const rightInset = right - line.right;
+  if (leftInset <= 0 || rightInset <= 0) {
+    return false;
+  }
+  if (leftInset < full * CENTER_MIN_INSET_RATIO || rightInset < full * CENTER_MIN_INSET_RATIO) {
+    return false;
+  }
+  if (Math.abs(leftInset - rightInset) > full * CENTER_BALANCE_RATIO) {
+    return false;
+  }
+  return line.right - line.left < full * CENTER_MAX_WIDTH_RATIO;
+}
+
+function isHeading(line: Line, body: number, bounds: { left: number; right: number }): boolean {
+  if (line.text.length > HEADING_MAX_CHARS) {
+    return false;
+  }
+  if (line.size >= body * HEADING_SIZE_THRESHOLD) {
+    return true;
+  }
+  return lineIsBold(line) && isCentered(line, bounds.left, bounds.right);
 }
 
 function headingLevel(size: number, body: number): number {
@@ -185,6 +316,113 @@ function headingLevel(size: number, body: number): number {
     return 2;
   }
   return 3;
+}
+
+function pageExtents(lines: Line[]): Map<number, { top: number; bottom: number }> {
+  const extents = new Map<number, { top: number; bottom: number }>();
+  for (const line of lines) {
+    const cur = extents.get(line.page);
+    if (!cur) {
+      extents.set(line.page, { top: line.y, bottom: line.y });
+    } else {
+      cur.top = Math.max(cur.top, line.y);
+      cur.bottom = Math.min(cur.bottom, line.y);
+    }
+  }
+  return extents;
+}
+
+function normalizeHeader(text: string): string {
+  return text.toLowerCase().replace(/\d+/g, "").replace(/\s+/g, " ").trim();
+}
+
+// Drop lines that repeat in the same top/bottom band across many pages
+// (running headers, footers, bare page numbers). Threshold stays conservative
+// — appear on >=3 pages or >=half the chapter's pages — to avoid cutting body.
+function removeRunningHeaders(lines: Line[], pageCount: number): Line[] {
+  if (pageCount < 2 || lines.length === 0) {
+    return lines;
+  }
+  const extents = pageExtents(lines);
+  const groups = new Map<string, { lines: Set<Line>; pages: Set<number> }>();
+  for (const line of lines) {
+    if (line.text.length > HEADER_MAX_CHARS) {
+      continue;
+    }
+    const extent = extents.get(line.page)!;
+    let band: string | null = null;
+    if (line.y >= extent.top - LINE_Y_THRESHOLD) {
+      band = "top";
+    } else if (line.y <= extent.bottom + LINE_Y_THRESHOLD) {
+      band = "bottom";
+    }
+    if (!band) {
+      continue;
+    }
+    const key = `${band} ${normalizeHeader(line.text)}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = { lines: new Set(), pages: new Set() };
+      groups.set(key, group);
+    }
+    group.lines.add(line);
+    group.pages.add(line.page);
+  }
+  const drop = new Set<Line>();
+  for (const group of groups.values()) {
+    const seen = group.pages.size;
+    if (seen >= 2 && (seen >= 3 || seen * 2 >= pageCount)) {
+      for (const line of group.lines) {
+        drop.add(line);
+      }
+    }
+  }
+  return drop.size === 0 ? lines : lines.filter((line) => !drop.has(line));
+}
+
+function dropPrefix(line: Line, count: number): void {
+  let remaining = count;
+  while (remaining > 0 && line.runs.length > 0) {
+    const first = line.runs[0]!;
+    if (first.text.length <= remaining) {
+      remaining -= first.text.length;
+      line.runs.shift();
+    } else {
+      first.text = first.text.slice(remaining);
+      remaining = 0;
+    }
+  }
+  line.text = line.runs.map((run) => run.text).join("");
+}
+
+// A bare page-number token sometimes merges into the first body line of a page.
+// Strip a leading number from each page's top-most line when text follows it.
+function stripLeadingPageNumbers(lines: Line[]): void {
+  const topByPage = new Map<number, Line>();
+  for (const line of lines) {
+    const cur = topByPage.get(line.page);
+    if (!cur || line.y > cur.y) {
+      topByPage.set(line.page, line);
+    }
+  }
+  for (const line of topByPage.values()) {
+    const match = line.text.match(/^\s*\d{1,4}\s+(?=\p{L})/u);
+    if (match) {
+      dropPrefix(line, match[0].length);
+    }
+  }
+}
+
+function pushRun(runs: TextRun[], text: string, bold: boolean): void {
+  if (text.length === 0) {
+    return;
+  }
+  const last = runs[runs.length - 1];
+  if (last && Boolean(last.bold) === bold) {
+    last.text += text;
+    return;
+  }
+  runs.push(bold ? { text, bold: true } : { text });
 }
 
 function appendSpace(runs: TextRun[]): void {
@@ -199,18 +437,25 @@ export async function extractChapterBlocks(
   startPage: number,
   endPage: number,
 ): Promise<ChapterBlock[]> {
-  const lines: Line[] = [];
+  let lines: Line[] = [];
   for (let p = startPage; p <= endPage; p += 1) {
     const page = await doc.getPage(p);
     const content = await page.getTextContent();
     const styles = (content.styles ?? {}) as Record<string, FontStyle | undefined>;
     lines.push(...pageLines(content.items, styles, p));
   }
+
+  lines = removeRunningHeaders(lines, endPage - startPage + 1);
+  stripLeadingPageNumbers(lines);
+  lines = lines.filter((line) => line.text.trim().length > 0);
   if (lines.length === 0) {
     return [];
   }
 
+  assignBold(lines, bodyFont(lines));
   const body = bodySize(lines);
+  const bounds = bodyBounds(lines);
+
   for (let i = 0; i < lines.length; i += 1) {
     const prev = lines[i - 1];
     const cur = lines[i]!;
@@ -231,7 +476,7 @@ export async function extractChapterBlocks(
   };
 
   for (const line of lines) {
-    if (isHeading(line, body)) {
+    if (isHeading(line, body, bounds)) {
       flush();
       blocks.push({
         type: "heading",
@@ -249,7 +494,7 @@ export async function extractChapterBlocks(
       appendSpace(pending);
     }
     for (const run of line.runs) {
-      pushRun(pending, run.text, Boolean(run.bold));
+      pushRun(pending, run.text, run.bold);
     }
   }
   flush();

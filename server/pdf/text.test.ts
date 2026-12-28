@@ -20,6 +20,7 @@ interface FakeItem {
   hasEOL?: boolean;
   transform?: number[];
   fontName?: string;
+  width?: number;
   type?: string;
 }
 
@@ -27,6 +28,8 @@ interface ItemOpts {
   size?: number;
   eol?: boolean;
   fontName?: string;
+  x?: number;
+  width?: number;
 }
 
 function item(str: string, y: number, opts: ItemOpts = {}): FakeItem {
@@ -36,6 +39,12 @@ function item(str: string, y: number, opts: ItemOpts = {}): FakeItem {
     hasEOL: opts.eol ?? false,
     transform: [size, 0, 0, size, 0, y],
   };
+  if (typeof opts.x === "number") {
+    base.transform![4] = opts.x;
+  }
+  if (typeof opts.width === "number") {
+    base.width = opts.width;
+  }
   return opts.fontName ? { ...base, fontName: opts.fontName } : base;
 }
 
@@ -125,6 +134,88 @@ describe("extractChapterBlocks", () => {
     const doc = fakeDoc([[]]);
 
     expect(await extractChapterBlocks(doc, 1, 1)).toEqual([]);
+  });
+
+  it("drops bare page numbers that repeat across pages and strips merged prefixes", async () => {
+    const doc = fakeDoc([
+      [
+        item("45", 760, { size: 10, eol: true }),
+        item("First body paragraph on page one.", 700, { size: 10, eol: true }),
+      ],
+      [
+        item("46", 760, { size: 10, eol: true }),
+        item("Second body paragraph here now.", 700, { size: 10, eol: true }),
+      ],
+      [
+        item("47", 760, { size: 10, eol: true }),
+        item("12 Third body paragraph text here.", 700, { size: 10, eol: true }),
+      ],
+    ]);
+
+    const blocks = await extractChapterBlocks(doc, 1, 3);
+
+    expect(blocks).toEqual([
+      { type: "paragraph", runs: [{ text: "First body paragraph on page one." }] },
+      { type: "paragraph", runs: [{ text: "Second body paragraph here now." }] },
+      { type: "paragraph", runs: [{ text: "Third body paragraph text here." }] },
+    ]);
+  });
+
+  it("marks a run bold when its font differs from the body font on a short line", async () => {
+    const doc = fakeDoc([
+      [
+        item("This is a long body paragraph of normal text.", 700, {
+          size: 10,
+          eol: true,
+          fontName: "Body",
+        }),
+        item("normal ", 680, { size: 10, fontName: "Body" }),
+        item("emphasis", 680, { size: 10, eol: true, fontName: "Emph" }),
+      ],
+    ]);
+
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      {
+        type: "paragraph",
+        runs: [{ text: "This is a long body paragraph of normal text." }],
+      },
+      {
+        type: "paragraph",
+        runs: [{ text: "normal " }, { text: "emphasis", bold: true }],
+      },
+    ]);
+  });
+
+  it("treats a short centered bold line at body size as a heading", async () => {
+    const doc = fakeDoc([
+      [
+        item("First body paragraph of the chapter here.", 700, {
+          size: 10,
+          eol: true,
+          fontName: "Body",
+          x: 100,
+          width: 300,
+        }),
+        item("TINH HOA", 680, {
+          size: 10,
+          eol: true,
+          fontName: "Title",
+          x: 220,
+          width: 60,
+        }),
+        item("Second body paragraph of the chapter here.", 660, {
+          size: 10,
+          eol: true,
+          fontName: "Body",
+          x: 100,
+          width: 300,
+        }),
+      ],
+    ]);
+
+    const blocks = await extractChapterBlocks(doc, 1, 1);
+
+    expect(blocks).toContainEqual({ type: "heading", level: 3, text: "TINH HOA" });
   });
 });
 
