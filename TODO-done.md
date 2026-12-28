@@ -35,5 +35,8 @@
 - id: T-011
   title: "Frontend: text reader + chapter index + real font-size + reading position"
   status: done
+- id: T-012
+  title: "Import: chỉ mục bền hơn + nội dung render có cấu trúc (title/heading/bold)"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
