@@ -1,0 +1,13 @@
+name: books
+default_branch: main
+allowlist:
+  bash_extra: []
+
+# enable_review: false  # set true để task pass verify sẽ vào status=review (chờ /approve), default false → done thẳng
+# task_prefix_default: T  # default prefix khi /addnext không truyền --prefix
+# task_prefixes:
+#   WEB:
+#     scope: "admin-web frontend batch"
+#   CHAT:
+#     scope: "chat feature batch"
+#     owner: khanh
