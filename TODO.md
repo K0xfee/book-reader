@@ -6,13 +6,9 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-020
-  title: "Local-first: src/api/books.ts parse + lưu trong browser, bỏ phụ thuộc
-    server"
-  status: done
 - id: T-021
   title: "PWA: manifest + service worker (offline) + cài như app trên mobile"
-  status: todo
+  status: done
 - id: T-022
   title: Standalone detection + banner gợi ý cài PWA
   status: todo
