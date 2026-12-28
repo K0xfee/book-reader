@@ -38,9 +38,9 @@ export default defineConfig({
   ],
   server: {
     host: true,
-    port: 3007,
+    port: 8007,
     strictPort: true,
-    allowedHosts: ["3007.luchao.vn"],
+    allowedHosts: ["8007.luchao.vn"],
   },
   test: {
     globals: true,
