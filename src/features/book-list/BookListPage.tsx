@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { deleteBook, listBooks } from "../../storage/books-db";
+import { deleteBook, listBooks, type BookListItem } from "../../api/books";
 import { clearPosition } from "../../storage/reading-position";
-import type { BookMeta } from "../../types";
 import { ImportButton } from "./ImportButton";
 import styles from "./book-list.module.css";
 
@@ -9,24 +8,35 @@ interface BookListPageProps {
   onSelect: (bookId: string) => void;
 }
 
-function formatDate(ms: number): string {
-  return new Date(ms).toLocaleDateString();
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString();
 }
 
 export function BookListPage({ onSelect }: BookListPageProps) {
-  const [books, setBooks] = useState<BookMeta[]>([]);
+  const [books, setBooks] = useState<BookListItem[]>([]);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   async function refresh(): Promise<void> {
-    setBooks(await listBooks());
+    setLoading(true);
+    try {
+      setBooks(await listBooks());
+      setError(null);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Không tải được danh sách sách.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
     void refresh();
   }, []);
 
-  async function handleDelete(book: BookMeta): Promise<void> {
+  async function handleDelete(book: BookListItem): Promise<void> {
     const ok = window.confirm(
       `Xóa "${book.title}"? Vị trí đọc cũng sẽ bị xóa.`,
     );
@@ -55,7 +65,8 @@ export function BookListPage({ onSelect }: BookListPageProps) {
         </p>
       )}
       {busy && <p className={styles.busy}>Đang import…</p>}
-      {books.length === 0 && !busy ? (
+      {loading && !busy && <p className={styles.busy}>Đang tải…</p>}
+      {books.length === 0 && !busy && !loading ? (
         <p className={styles.empty}>Chưa có sách. Nhấn Import PDF để bắt đầu.</p>
       ) : (
         <ul className={styles.list}>
@@ -68,7 +79,7 @@ export function BookListPage({ onSelect }: BookListPageProps) {
               >
                 <span className={styles.bookTitle}>{book.title}</span>
                 <span className={styles.meta}>
-                  {book.chapters.length} chương · {formatDate(book.addedAt)}
+                  {book.chapterCount} chương · {formatDate(book.addedAt)}
                 </span>
               </button>
               <button

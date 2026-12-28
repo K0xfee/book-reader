@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getBook } from "../../storage/books-db";
 import { getScale, setScale as persistScale } from "../../storage/font-size";
 import { getPosition, setPosition } from "../../storage/reading-position";
 import type { Book, ReadingPosition } from "../../types";
@@ -12,6 +11,12 @@ interface ReaderPageProps {
   chapterIdx: number;
   onBack: () => void;
   onChapterChange: (chapterIdx: number) => void;
+}
+
+// Temporary stub: IndexedDB source removed in T-010; reader is rewired to the
+// API server in T-011. Returns null so the app builds and shows "Loading…".
+async function getBook(): Promise<Book | null> {
+  return null;
 }
 
 export function ReaderPage({
@@ -66,7 +71,7 @@ export function ReaderPage({
 
   useEffect(() => {
     let cancelled = false;
-    void getBook(bookId).then((found) => {
+    void getBook().then((found) => {
       if (!cancelled) {
         setBook(found ?? null);
       }

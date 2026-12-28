@@ -1,39 +1,33 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
-import type { BookMeta } from "../../types";
+import type { BookListItem } from "../../api/books";
 import { BookListPage } from "./BookListPage";
 
-vi.mock("../../storage/books-db", () => ({
+vi.mock("../../api/books", () => ({
   listBooks: vi.fn(),
   deleteBook: vi.fn(async () => undefined),
-  addBook: vi.fn(async () => undefined),
+  uploadBook: vi.fn(async () => undefined),
 }));
 
 vi.mock("../../storage/reading-position", () => ({
   clearPosition: vi.fn(),
 }));
 
-vi.mock("../../pdf/loader", () => ({ loadPdf: vi.fn() }));
-vi.mock("../../pdf/outline", () => ({ extractChapters: vi.fn() }));
-
-import { deleteBook, listBooks } from "../../storage/books-db";
+import { deleteBook, listBooks } from "../../api/books";
 import { clearPosition } from "../../storage/reading-position";
 
 const mockListBooks = vi.mocked(listBooks);
 const mockDeleteBook = vi.mocked(deleteBook);
 const mockClearPosition = vi.mocked(clearPosition);
 
-function makeBook(id: string, title: string): BookMeta {
+function makeBook(id: string, title: string): BookListItem {
   return {
     id,
     title,
     fileName: `${title}.pdf`,
-    chapters: [
-      { title: "A", startPage: 1, endPage: 2 },
-      { title: "B", startPage: 3, endPage: 4 },
-    ],
-    addedAt: 0,
+    chapterCount: 2,
+    addedAt: "2026-01-01T00:00:00.000Z",
   };
 }
 
