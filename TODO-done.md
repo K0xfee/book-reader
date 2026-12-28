@@ -38,5 +38,8 @@
 - id: T-012
   title: "Import: chỉ mục bền hơn + nội dung render có cấu trúc (title/heading/bold)"
   status: done
+- id: T-013
+  title: "Import: lọc header/footer + nhận heading/bold đa tín hiệu"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->

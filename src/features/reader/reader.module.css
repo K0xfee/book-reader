@@ -96,12 +96,15 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 1rem 1.25rem;
-  max-width: 42rem;
+  padding: 1.25rem 1.5rem;
+  max-width: 40rem;
   width: 100%;
-  margin: 0;
-  text-align: left;
-  line-height: 1.6;
+  margin: 0 auto;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: none;
+  overflow-wrap: break-word;
+  line-height: 1.75;
 }
 
 .chapterHeading {
@@ -116,11 +119,26 @@
 }
 
 .paragraph {
-  margin: 0 0 1em;
+  margin: 0 0 1.1em;
   overflow-wrap: break-word;
 }
 
 .paragraph strong {
+  font-weight: 700;
+}
+
+.list {
+  margin: 0 0 1.1em;
+  padding-left: 1.6em;
+  text-align: left;
+}
+
+.listItem {
+  margin: 0 0 0.45em;
+  overflow-wrap: break-word;
+}
+
+.listItem strong {
   font-weight: 700;
 }
 

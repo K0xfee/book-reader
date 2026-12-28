@@ -76,6 +76,23 @@ export function ChapterView({
             </Tag>
           );
         }
+        if (block.type === "list") {
+          return (
+            <ul key={index} className={styles.list}>
+              {block.items.map((item, itemIndex) => (
+                <li key={itemIndex} className={styles.listItem}>
+                  {item.map((run, runIndex) =>
+                    run.bold ? (
+                      <strong key={runIndex}>{run.text}</strong>
+                    ) : (
+                      <span key={runIndex}>{run.text}</span>
+                    ),
+                  )}
+                </li>
+              ))}
+            </ul>
+          );
+        }
         return (
           <p key={index} className={styles.paragraph}>
             {block.runs.map((run, runIndex) =>

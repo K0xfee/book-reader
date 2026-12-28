@@ -17,6 +17,11 @@ const EMPHASIS_RUN_MAX = 60;
 const CENTER_MIN_INSET_RATIO = 0.08;
 const CENTER_BALANCE_RATIO = 0.15;
 const CENTER_MAX_WIDTH_RATIO = 0.9;
+// A line indented beyond the body margin by this multiple of the body size is a
+// wrapped continuation of the current list item.
+const LIST_INDENT_FACTOR = 2;
+const BULLET_MARKER = /^[-•–]\s+/;
+const ORDERED_MARKER = /^\d{1,3}[.)]\s+/;
 
 interface TextItem {
   str: string;
@@ -432,6 +437,37 @@ function appendSpace(runs: TextRun[]): void {
   }
 }
 
+function listMarkerLength(text: string): number {
+  const bullet = BULLET_MARKER.exec(text);
+  if (bullet) {
+    return bullet[0].length;
+  }
+  const ordered = ORDERED_MARKER.exec(text);
+  return ordered ? ordered[0].length : -1;
+}
+
+function isListIndented(line: Line, left: number, body: number): boolean {
+  return line.left - left >= body * LIST_INDENT_FACTOR;
+}
+
+function runsAfter(runs: RawRun[], skip: number): TextRun[] {
+  const out: TextRun[] = [];
+  let remaining = skip;
+  for (const run of runs) {
+    let text = run.text;
+    if (remaining > 0) {
+      if (text.length <= remaining) {
+        remaining -= text.length;
+        continue;
+      }
+      text = text.slice(remaining);
+      remaining = 0;
+    }
+    pushRun(out, text, run.bold);
+  }
+  return out;
+}
+
 export async function extractChapterBlocks(
   doc: PDFDocumentProxy,
   startPage: number,
@@ -468,16 +504,24 @@ export async function extractChapterBlocks(
 
   const blocks: ChapterBlock[] = [];
   let pending: TextRun[] | null = null;
-  const flush = (): void => {
+  let listItems: TextRun[][] | null = null;
+  const flushPara = (): void => {
     if (pending && pending.length > 0) {
       blocks.push({ type: "paragraph", runs: pending });
     }
     pending = null;
   };
+  const flushList = (): void => {
+    if (listItems && listItems.length > 0) {
+      blocks.push({ type: "list", items: listItems });
+    }
+    listItems = null;
+  };
 
   for (const line of lines) {
     if (isHeading(line, body, bounds)) {
-      flush();
+      flushPara();
+      flushList();
       blocks.push({
         type: "heading",
         level: headingLevel(line.size, body),
@@ -485,8 +529,26 @@ export async function extractChapterBlocks(
       });
       continue;
     }
+    const markerLen = listMarkerLength(line.text);
+    if (markerLen >= 0) {
+      flushPara();
+      if (!listItems) {
+        listItems = [];
+      }
+      listItems.push(runsAfter(line.runs, markerLen));
+      continue;
+    }
+    if (listItems && isListIndented(line, bounds.left, body)) {
+      const item = listItems[listItems.length - 1]!;
+      appendSpace(item);
+      for (const run of line.runs) {
+        pushRun(item, run.text, run.bold);
+      }
+      continue;
+    }
+    flushList();
     if (line.breakBefore) {
-      flush();
+      flushPara();
     }
     if (!pending) {
       pending = [];
@@ -497,6 +559,7 @@ export async function extractChapterBlocks(
       pushRun(pending, run.text, run.bold);
     }
   }
-  flush();
+  flushPara();
+  flushList();
   return blocks;
 }

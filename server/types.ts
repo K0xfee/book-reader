@@ -12,7 +12,8 @@ export interface TextRun {
 
 export type ChapterBlock =
   | { type: "heading"; level: number; text: string }
-  | { type: "paragraph"; runs: TextRun[] };
+  | { type: "paragraph"; runs: TextRun[] }
+  | { type: "list"; items: TextRun[][] };
 
 export interface BookMeta {
   id: string;

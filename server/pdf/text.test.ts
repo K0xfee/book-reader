@@ -186,6 +186,94 @@ describe("extractChapterBlocks", () => {
     ]);
   });
 
+  it("groups bullet lines into a list, stripping the marker", async () => {
+    const doc = fakeDoc([
+      [
+        item("- Tri thuc la suc manh.", 700, { size: 10, eol: true }),
+        item("- Cay coi lon len.", 680, { size: 10, eol: true }),
+      ],
+    ]);
+
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      {
+        type: "list",
+        items: [[{ text: "Tri thuc la suc manh." }], [{ text: "Cay coi lon len." }]],
+      },
+    ]);
+  });
+
+  it("groups numbered lines into a list, stripping the marker", async () => {
+    const doc = fakeDoc([
+      [
+        item("1. Alpha item here.", 700, { size: 10, eol: true }),
+        item("2. Beta item here.", 680, { size: 10, eol: true }),
+      ],
+    ]);
+
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      {
+        type: "list",
+        items: [[{ text: "Alpha item here." }], [{ text: "Beta item here." }]],
+      },
+    ]);
+  });
+
+  it("keeps a body paragraph separate from a following list", async () => {
+    const doc = fakeDoc([
+      [
+        item("A normal body paragraph of the chapter.", 700, {
+          size: 10,
+          eol: true,
+          x: 50,
+          width: 300,
+        }),
+        item("- First listed point.", 660, { size: 10, eol: true, x: 50, width: 200 }),
+        item("- Second listed point.", 640, { size: 10, eol: true, x: 50, width: 200 }),
+      ],
+    ]);
+
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      {
+        type: "paragraph",
+        runs: [{ text: "A normal body paragraph of the chapter." }],
+      },
+      {
+        type: "list",
+        items: [[{ text: "First listed point." }], [{ text: "Second listed point." }]],
+      },
+    ]);
+  });
+
+  it("joins an indented wrapped line into the current list item", async () => {
+    const doc = fakeDoc([
+      [
+        item("Body margin paragraph of the chapter here.", 700, {
+          size: 10,
+          eol: true,
+          x: 50,
+          width: 300,
+        }),
+        item("- First list item text", 680, { size: 10, eol: true, x: 50, width: 200 }),
+        item("wrapped continuation line", 660, { size: 10, eol: true, x: 90, width: 180 }),
+        item("- Second item", 640, { size: 10, eol: true, x: 50, width: 150 }),
+      ],
+    ]);
+
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      {
+        type: "paragraph",
+        runs: [{ text: "Body margin paragraph of the chapter here." }],
+      },
+      {
+        type: "list",
+        items: [
+          [{ text: "First list item text wrapped continuation line" }],
+          [{ text: "Second item" }],
+        ],
+      },
+    ]);
+  });
+
   it("treats a short centered bold line at body size as a heading", async () => {
     const doc = fakeDoc([
       [

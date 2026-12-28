@@ -68,6 +68,26 @@ describe("ChapterView", () => {
     expect(container.querySelector("p")?.textContent).toBe("plain bold");
   });
 
+  it("renders a list block as <ul>/<li> with bold runs", () => {
+    const { container } = render(
+      <ChapterView
+        title="T"
+        blocks={[
+          {
+            type: "list",
+            items: [[{ text: "plain " }, { text: "key", bold: true }], [{ text: "second" }]],
+          },
+        ]}
+        fontSize={18}
+      />,
+    );
+    expect(container.querySelector("ul")).not.toBeNull();
+    const items = container.querySelectorAll("li");
+    expect(items).toHaveLength(2);
+    expect(items[0]?.querySelector("strong")?.textContent).toBe("key");
+    expect(items[0]?.textContent).toBe("plain key");
+  });
+
   it("applies the font size to the scroll container", () => {
     const { container } = render(
       <ChapterView title="T" blocks={[paragraph("Body.")]} fontSize={22} />,
