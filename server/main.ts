@@ -1,10 +1,12 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
+import { books } from "./routes/books.ts";
 import { ensureStorage } from "./storage.ts";
 
 const app = new Hono();
 
 app.get("/api/health", (c) => c.json({ ok: true }));
+app.route("/api/books", books);
 
 const port = Number(process.env.PORT ?? 3017);
 

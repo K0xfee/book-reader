@@ -11,3 +11,11 @@ export interface BookMeta {
   chapters: Chapter[];
   addedAt: string;
 }
+
+export interface BookListItem {
+  id: string;
+  title: string;
+  fileName: string;
+  chapterCount: number;
+  addedAt: string;
+}

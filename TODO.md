@@ -6,12 +6,9 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-007
-  title: Backend skeleton (Node) + file storage + dev proxy
-  status: done
 - id: T-008
   title: "Book API: upload + outline meta, list, get, delete"
-  status: todo
+  status: done
 - id: T-009
   title: Chapter text extraction endpoint
   status: todo

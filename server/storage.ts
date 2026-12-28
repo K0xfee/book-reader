@@ -3,15 +3,18 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const serverDir = dirname(fileURLToPath(import.meta.url));
+const defaultRoot = join(serverDir, "..", "storage", "books");
 
-export const STORAGE_ROOT = join(serverDir, "..", "storage", "books");
+export function storageRoot(): string {
+  return process.env.STORAGE_ROOT ?? defaultRoot;
+}
 
 export function bookDir(id: string): string {
-  return join(STORAGE_ROOT, id);
+  return join(storageRoot(), id);
 }
 
 export async function ensureStorage(): Promise<void> {
-  await mkdir(STORAGE_ROOT, { recursive: true });
+  await mkdir(storageRoot(), { recursive: true });
 }
 
 export async function writeJsonAtomic(path: string, obj: unknown): Promise<void> {
