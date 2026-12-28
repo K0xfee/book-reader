@@ -1,7 +1,7 @@
 .claude-tool/
 node_modules/
 dist/
-storage/
+/storage/
 .env*
 *.log
 .DS_Store
