@@ -63,5 +63,8 @@
   title: "Local-first: src/api/books.ts parse + lưu trong browser, bỏ phụ thuộc
     server"
   status: done
+- id: T-021
+  title: "PWA: manifest + service worker (offline) + cài như app trên mobile"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
