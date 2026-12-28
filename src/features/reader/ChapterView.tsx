@@ -18,6 +18,10 @@ const HEADING_TAGS: Record<number, "h2" | "h3" | "h4"> = {
   3: "h4",
 };
 
+function scrollMax(): number {
+  return document.documentElement.scrollHeight - window.innerHeight;
+}
+
 export function ChapterView({
   title,
   blocks,
@@ -25,47 +29,34 @@ export function ChapterView({
   initialScrollRatio = 0,
   onProgress,
 }: ChapterViewProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
 
   useLayoutEffect(() => {
-    const el = containerRef.current;
-    if (!el) {
-      return;
-    }
-    const max = el.scrollHeight - el.clientHeight;
-    el.scrollTop = max > 0 ? initialScrollRatio * max : 0;
+    const max = scrollMax();
+    window.scrollTo(0, max > 0 ? initialScrollRatio * max : 0);
   }, [blocks, initialScrollRatio]);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) {
-      return;
-    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const report = (): void => {
-      const max = el.scrollHeight - el.clientHeight;
-      const ratio = max > 0 ? el.scrollTop / max : 0;
+      const max = scrollMax();
+      const ratio = max > 0 ? window.scrollY / max : 0;
       onProgressRef.current?.(ratio);
     };
     const handleScroll = (): void => {
       clearTimeout(timer);
       timer = setTimeout(report, PROGRESS_DEBOUNCE_MS);
     };
-    el.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
       clearTimeout(timer);
-      el.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("scroll", handleScroll);
     };
   }, []);
 
   return (
-    <div
-      ref={containerRef}
-      className={styles.chapter}
-      style={{ fontSize: `${fontSize}px` }}
-    >
+    <div className={styles.chapter} style={{ fontSize: `${fontSize}px` }}>
       <h1 className={styles.chapterHeading}>{title}</h1>
       {blocks.map((block, index) => {
         if (block.type === "heading") {

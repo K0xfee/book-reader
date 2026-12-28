@@ -87,13 +87,13 @@ export function ReaderPage({
       })
       .catch(() => {
         if (!cancelled) {
-          setBook(null);
+          onBack();
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [bookId]);
+  }, [bookId, onBack]);
 
   useEffect(() => {
     let cancelled = false;

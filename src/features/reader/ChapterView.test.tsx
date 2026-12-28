@@ -1,11 +1,31 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ChapterBlock } from "../../api/books";
 import { ChapterView } from "./ChapterView";
 
+function setScrollMetrics(scrollHeight: number, innerHeight: number): void {
+  Object.defineProperty(document.documentElement, "scrollHeight", {
+    value: scrollHeight,
+    configurable: true,
+  });
+  Object.defineProperty(window, "innerHeight", {
+    value: innerHeight,
+    configurable: true,
+  });
+}
+
+function setScrollY(value: number): void {
+  Object.defineProperty(window, "scrollY", { value, configurable: true });
+}
+
+beforeEach(() => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+});
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 const paragraph = (text: string): ChapterBlock => ({
@@ -88,7 +108,7 @@ describe("ChapterView", () => {
     expect(items[0]?.textContent).toBe("plain key");
   });
 
-  it("applies the font size to the scroll container", () => {
+  it("applies the font size to the chapter container", () => {
     const { container } = render(
       <ChapterView title="T" blocks={[paragraph("Body.")]} fontSize={22} />,
     );
@@ -96,10 +116,10 @@ describe("ChapterView", () => {
     expect(root.style.fontSize).toBe("22px");
   });
 
-  it("emits a debounced scroll ratio via onProgress", () => {
+  it("emits a debounced window scroll ratio via onProgress", () => {
     vi.useFakeTimers();
     const onProgress = vi.fn();
-    const { container } = render(
+    render(
       <ChapterView
         title="T"
         blocks={[paragraph("Body.")]}
@@ -107,14 +127,25 @@ describe("ChapterView", () => {
         onProgress={onProgress}
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
-    Object.defineProperty(root, "scrollHeight", { value: 1000, configurable: true });
-    Object.defineProperty(root, "clientHeight", { value: 200, configurable: true });
-    root.scrollTop = 400;
+    setScrollMetrics(1000, 200);
+    setScrollY(400);
 
-    fireEvent.scroll(root);
+    fireEvent.scroll(window);
     expect(onProgress).not.toHaveBeenCalled();
     vi.advanceTimersByTime(400);
     expect(onProgress).toHaveBeenCalledWith(0.5);
+  });
+
+  it("restores the initial scroll ratio via window.scrollTo", () => {
+    setScrollMetrics(1000, 200);
+    render(
+      <ChapterView
+        title="T"
+        blocks={[paragraph("Body.")]}
+        fontSize={18}
+        initialScrollRatio={0.25}
+      />,
+    );
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 200);
   });
 });
