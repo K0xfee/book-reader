@@ -6,8 +6,6 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-023
-  title: "Home: phần giới thiệu + hướng dẫn sử dụng (tiếng Anh)"
-  status: done
+[]
 ```
 <!-- claude-tool:tasks-end -->

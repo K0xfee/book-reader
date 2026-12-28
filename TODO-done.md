@@ -69,5 +69,8 @@
 - id: T-022
   title: Standalone detection + banner gợi ý cài PWA
   status: done
+- id: T-023
+  title: "Home: phần giới thiệu + hướng dẫn sử dụng (tiếng Anh)"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
