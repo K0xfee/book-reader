@@ -20,5 +20,8 @@
 - id: T-006
   title: "Book list UI: proper import, select, delete"
   status: done
+- id: T-007
+  title: Backend skeleton (Node) + file storage + dev proxy
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
