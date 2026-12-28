@@ -53,5 +53,8 @@
 - id: T-017
   title: "Production serve: Hono phục vụ dist/ (static + SPA fallback) + script start"
   status: done
+- id: T-018
+  title: Port PDF parsing sang chạy trong browser (shared src/pdf/)
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
