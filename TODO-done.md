@@ -11,5 +11,8 @@
 - id: T-003
   title: "Chapter viewer: render pages + prev/next navigation"
   status: done
+- id: T-004
+  title: Font-size (zoom) control + persist
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
