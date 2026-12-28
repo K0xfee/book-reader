@@ -66,5 +66,8 @@
 - id: T-021
   title: "PWA: manifest + service worker (offline) + cài như app trên mobile"
   status: done
+- id: T-022
+  title: Standalone detection + banner gợi ý cài PWA
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
