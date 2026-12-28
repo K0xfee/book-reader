@@ -44,5 +44,8 @@
 - id: T-014
   title: "Reader: list/verse có cấu trúc + trình bày đọc"
   status: done
+- id: T-015
+  title: "Import: tách bold/highlight đáng tin + nhận heading cỡ-body in đậm"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
