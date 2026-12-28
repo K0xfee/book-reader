@@ -6,12 +6,9 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-003
-  title: "Chapter viewer: render pages + prev/next navigation"
-  status: done
 - id: T-004
   title: Font-size (zoom) control + persist
-  status: todo
+  status: done
 - id: T-005
   title: Cookie-based reading position + restore
   status: todo

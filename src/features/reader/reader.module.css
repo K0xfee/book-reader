@@ -29,6 +29,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+.fontControl {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scaleValue {
+  min-width: 3.5rem;
+  text-align: center;
+  color: #666;
+  font-variant-numeric: tabular-nums;
+}
+
 .chapter {
   display: flex;
   flex-direction: column;

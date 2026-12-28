@@ -5,15 +5,15 @@ import { renderPage } from "../../pdf/render";
 import type { Book } from "../../types";
 import styles from "./reader.module.css";
 
-const SCALE = 1.5;
 const ROOT_MARGIN = "500px";
 
 interface ChapterViewProps {
   book: Book;
   chapterIdx: number;
+  scale: number;
 }
 
-export function ChapterView({ book, chapterIdx }: ChapterViewProps) {
+export function ChapterView({ book, chapterIdx, scale }: ChapterViewProps) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const canvasRefs = useRef(new Map<number, HTMLCanvasElement>());
   const renderedRef = useRef(new Set<number>());
@@ -38,7 +38,6 @@ export function ChapterView({ book, chapterIdx }: ChapterViewProps) {
   }, [book.data]);
 
   useEffect(() => {
-    renderedRef.current.clear();
     window.scrollTo(0, 0);
   }, [book.id, chapterIdx]);
 
@@ -46,6 +45,7 @@ export function ChapterView({ book, chapterIdx }: ChapterViewProps) {
     if (!doc) {
       return;
     }
+    renderedRef.current.clear();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -59,7 +59,7 @@ export function ChapterView({ book, chapterIdx }: ChapterViewProps) {
             continue;
           }
           renderedRef.current.add(pageNumber);
-          void renderPage(doc, pageNumber, canvas, SCALE);
+          void renderPage(doc, pageNumber, canvas, scale);
         }
       },
       { rootMargin: ROOT_MARGIN },
@@ -68,7 +68,7 @@ export function ChapterView({ book, chapterIdx }: ChapterViewProps) {
       observer.observe(canvas);
     }
     return () => observer.disconnect();
-  }, [doc, chapterIdx]);
+  }, [doc, chapterIdx, scale]);
 
   const chapter = book.chapters[chapterIdx];
   if (!chapter) {
