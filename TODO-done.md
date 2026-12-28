@@ -50,5 +50,8 @@
 - id: T-016
   title: "Reader: document-scroll để ẩn address bar + URL routing giữ view khi reload"
   status: done
+- id: T-017
+  title: "Production serve: Hono phục vụ dist/ (static + SPA fallback) + script start"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
