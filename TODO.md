@@ -6,12 +6,9 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-001
-  title: Setup Vite + React + TypeScript skeleton
-  status: done
 - id: T-002
   title: PDF import, IndexedDB persistence, chapter outline extraction
-  status: todo
+  status: done
 - id: T-003
   title: "Chapter viewer: render pages + prev/next navigation"
   status: todo
