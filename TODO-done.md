@@ -56,5 +56,8 @@
 - id: T-018
   title: Port PDF parsing sang chạy trong browser (shared src/pdf/)
   status: done
+- id: T-019
+  title: IndexedDB book store (thư viện sách bền trong browser)
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
