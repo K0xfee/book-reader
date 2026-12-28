@@ -41,5 +41,8 @@
 - id: T-013
   title: "Import: lọc header/footer + nhận heading/bold đa tín hiệu"
   status: done
+- id: T-014
+  title: "Reader: list/verse có cấu trúc + trình bày đọc"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->

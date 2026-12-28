@@ -6,8 +6,6 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-014
-  title: "Reader: list/verse có cấu trúc + trình bày đọc"
-  status: done
+[]
 ```
 <!-- claude-tool:tasks-end -->
