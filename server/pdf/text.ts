@@ -251,8 +251,44 @@ function bodyBounds(lines: Line[]): { left: number; right: number } {
   return left === Infinity ? { left: 0, right: 0 } : { left, right };
 }
 
-function isEmphasis(run: RawRun, line: Line, font: string | undefined): boolean {
+// Vietnamese PDFs often render accented glyphs from a separate font subset,
+// splitting a word mid-token (e.g. "đượ" + "c"). Such a subset glues directly to
+// another font inside a word. Collect those fonts so they are never mistaken for
+// stylistic emphasis — including where the subset also renders a whole short word.
+function glyphCoverageFonts(lines: Line[], font: string | undefined): Set<string> {
+  const coverage = new Set<string>();
+  for (const line of lines) {
+    const runs = line.runs;
+    for (let i = 0; i < runs.length - 1; i += 1) {
+      const a = runs[i]!;
+      const b = runs[i + 1]!;
+      if (a.fontName === b.fontName) {
+        continue;
+      }
+      if (/\s$/.test(a.text) || /^\s/.test(b.text)) {
+        continue;
+      }
+      if (a.fontName && a.fontName !== font) {
+        coverage.add(a.fontName);
+      }
+      if (b.fontName && b.fontName !== font) {
+        coverage.add(b.fontName);
+      }
+    }
+  }
+  return coverage;
+}
+
+function isEmphasis(
+  run: RawRun,
+  line: Line,
+  font: string | undefined,
+  coverage: Set<string>,
+): boolean {
   if (!font || !run.fontName || run.fontName === font) {
+    return false;
+  }
+  if (coverage.has(run.fontName)) {
     return false;
   }
   const runLen = run.text.trim().length;
@@ -263,9 +299,10 @@ function isEmphasis(run: RawRun, line: Line, font: string | undefined): boolean 
 }
 
 function assignBold(lines: Line[], font: string | undefined): void {
+  const coverage = glyphCoverageFonts(lines, font);
   for (const line of lines) {
     for (const run of line.runs) {
-      run.bold = run.boldByName || isEmphasis(run, line, font);
+      run.bold = run.boldByName || isEmphasis(run, line, font, coverage);
     }
   }
 }

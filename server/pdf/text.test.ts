@@ -186,6 +186,25 @@ describe("extractChapterBlocks", () => {
     ]);
   });
 
+  it("does not bold a diacritic font subset that splits words mid-token", async () => {
+    const doc = fakeDoc([
+      [
+        item("Ngai ", 700, { size: 10, fontName: "Body" }),
+        item("o", 700, { size: 10, fontName: "Accent" }),
+        item(" tren moi loai, xuyen th", 700, { size: 10, fontName: "Body" }),
+        item("a", 700, { size: 10, fontName: "Accent" }),
+        item("u moi su va trong moi nguoi.", 700, { size: 10, eol: true, fontName: "Body" }),
+      ],
+    ]);
+
+    expect(await extractChapterBlocks(doc, 1, 1)).toEqual([
+      {
+        type: "paragraph",
+        runs: [{ text: "Ngai o tren moi loai, xuyen thau moi su va trong moi nguoi." }],
+      },
+    ]);
+  });
+
   it("groups bullet lines into a list, stripping the marker", async () => {
     const doc = fakeDoc([
       [
