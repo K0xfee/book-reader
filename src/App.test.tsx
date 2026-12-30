@@ -16,6 +16,12 @@ vi.mock("./storage/reading-position", () => ({
   clearPosition: vi.fn(),
 }));
 
+vi.mock("./storage/current-view", () => ({
+  getCurrentView: vi.fn(() => null),
+  setCurrentView: vi.fn(),
+  clearCurrentView: vi.fn(),
+}));
+
 vi.mock("./storage/font-size", () => ({
   getFontSize: vi.fn(() => 18),
   setFontSize: vi.fn(),
@@ -37,9 +43,11 @@ vi.mock("./features/reader/ChapterView", () => ({
 
 import { App } from "./App";
 import { getBook, getChapterText } from "./api/books";
+import { getCurrentView } from "./storage/current-view";
 
 const mockGetBook = vi.mocked(getBook);
 const mockGetChapterText = vi.mocked(getChapterText);
+const mockGetCurrentView = vi.mocked(getCurrentView);
 
 function meta(): BookMeta {
   return {
@@ -77,6 +85,20 @@ describe("App routing", () => {
   it("renders the book list for the root hash", async () => {
     render(<App />);
     expect(await screen.findByText("Import PDF")).toBeDefined();
+  });
+
+  it("restores the reader view from the cookie when the hash is empty", async () => {
+    mockGetCurrentView.mockReturnValue({
+      name: "reader",
+      bookId: "b1",
+      chapterIdx: 1,
+    });
+    setHash("");
+    render(<App />);
+
+    expect(await screen.findByText("My Book")).toBeDefined();
+    expect(mockGetChapterText).toHaveBeenCalledWith("b1", 1);
+    expect(window.location.hash).toBe("#/book/b1/1");
   });
 
   it("restores the reader view and chapter from the hash on mount", async () => {
