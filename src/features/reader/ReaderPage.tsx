@@ -228,6 +228,7 @@ export function ReaderPage({
       )}
       {chapterState.status === "ready" && (
         <ChapterView
+          key={chapterIdx}
           title={chapterState.title}
           blocks={chapterState.blocks}
           fontSize={fontSize}

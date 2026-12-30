@@ -15,6 +15,7 @@ export function FontSizeControl({ fontSize, onChange }: FontSizeControlProps) {
     <div className={styles.fontControl}>
       <button
         type="button"
+        className={styles.fontStepButton}
         aria-label="Decrease font size"
         disabled={fontSize <= FONT_SIZE_MIN}
         onClick={() => onChange(fontSize - FONT_SIZE_STEP)}
@@ -24,6 +25,7 @@ export function FontSizeControl({ fontSize, onChange }: FontSizeControlProps) {
       <span className={styles.fontSizeValue}>{fontSize}px</span>
       <button
         type="button"
+        className={styles.fontStepButton}
         aria-label="Increase font size"
         disabled={fontSize >= FONT_SIZE_MAX}
         onClick={() => onChange(fontSize + FONT_SIZE_STEP)}
