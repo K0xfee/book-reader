@@ -21,6 +21,11 @@ vi.mock("../../storage/font-size", () => ({
   FONT_SIZE_STEP: 2,
 }));
 
+vi.mock("../../storage/reading-theme", () => ({
+  getReadingTheme: vi.fn(() => "light"),
+  setReadingTheme: vi.fn(),
+}));
+
 interface CapturedProps {
   title: string;
   blocks: ChapterBlock[];

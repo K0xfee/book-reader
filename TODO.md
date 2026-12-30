@@ -8,7 +8,7 @@
 ```yaml
 - id: T-024
   title: "Reader: config menu (gear) gom font + chế độ đọc Light/Dark/Yellow"
-  status: todo
+  status: done
 - id: T-025
   title: "Reader: vuốt ngang để chuyển chương"
   status: todo

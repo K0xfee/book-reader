@@ -24,6 +24,11 @@ vi.mock("./storage/font-size", () => ({
   FONT_SIZE_STEP: 2,
 }));
 
+vi.mock("./storage/reading-theme", () => ({
+  getReadingTheme: vi.fn(() => "light"),
+  setReadingTheme: vi.fn(),
+}));
+
 vi.mock("./features/reader/ChapterView", () => ({
   ChapterView: ({ title }: { title: string }) => (
     <div data-testid="chapter-view">{title}</div>

@@ -6,9 +6,14 @@ import {
   setFontSize as persistFontSize,
 } from "../../storage/font-size";
 import { getPosition, setPosition } from "../../storage/reading-position";
+import {
+  getReadingTheme,
+  setReadingTheme as persistReadingTheme,
+} from "../../storage/reading-theme";
+import type { ReadingTheme } from "../../storage/reading-theme";
 import type { ReadingPosition } from "../../types";
 import { ChapterView } from "./ChapterView";
-import { FontSizeControl } from "./FontSizeControl";
+import { ConfigMenu } from "./ConfigMenu";
 import styles from "./reader.module.css";
 
 interface ReaderPageProps {
@@ -34,7 +39,9 @@ export function ReaderPage({
     status: "loading",
   });
   const [fontSize, setFontSizeState] = useState(getFontSize);
+  const [theme, setThemeState] = useState<ReadingTheme>(getReadingTheme);
   const [indexOpen, setIndexOpen] = useState(false);
+  const [configOpen, setConfigOpen] = useState(false);
 
   const restoreRef = useRef<ReadingPosition | null>(null);
   const restoreBookRef = useRef<string | null>(null);
@@ -61,6 +68,11 @@ export function ReaderPage({
   const changeFontSize = (next: number): void => {
     persistFontSize(next);
     setFontSizeState(getFontSize());
+  };
+
+  const changeTheme = (next: ReadingTheme): void => {
+    persistReadingTheme(next);
+    setThemeState(next);
   };
 
   const handleProgress = useCallback(
@@ -130,7 +142,7 @@ export function ReaderPage({
   const chapter = book.chapters[chapterIdx];
 
   return (
-    <div className={styles.reader}>
+    <div className={styles.reader} data-theme={theme}>
       <header className={styles.header}>
         <button type="button" onClick={onBack}>
           ← Back
@@ -144,11 +156,28 @@ export function ReaderPage({
           ☰
         </button>
         <span className={styles.title}>{book.title}</span>
-        <FontSizeControl fontSize={fontSize} onChange={changeFontSize} />
+        <button
+          type="button"
+          className={styles.menuButton}
+          aria-label="Toggle reader settings"
+          aria-expanded={configOpen}
+          onClick={() => setConfigOpen((open) => !open)}
+        >
+          ⚙
+        </button>
         <span className={styles.counter}>
           {chapterIdx + 1} / {total}
         </span>
       </header>
+
+      {configOpen && (
+        <ConfigMenu
+          fontSize={fontSize}
+          onFontSizeChange={changeFontSize}
+          theme={theme}
+          onThemeChange={changeTheme}
+        />
+      )}
 
       {indexOpen && (
         <nav className={styles.index}>
