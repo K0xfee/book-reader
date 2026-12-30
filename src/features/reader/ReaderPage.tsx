@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { getBook, getChapterText } from "../../api/books";
 import type { BookMeta, ChapterBlock } from "../../api/books";
 import {
@@ -46,7 +52,9 @@ export function ReaderPage({
   const [theme, setThemeState] = useState<ReadingTheme>(getReadingTheme);
   const [indexOpen, setIndexOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(48);
 
+  const headerRef = useRef<HTMLElement>(null);
   const loadedBookRef = useRef<string | null>(null);
   const restoreRef = useRef<ReadingPosition | null>(null);
   const restoreBookRef = useRef<string | null>(null);
@@ -93,6 +101,17 @@ export function ReaderPage({
       onChapterChange(idx);
     }
   };
+
+  useLayoutEffect(() => {
+    const el = headerRef.current;
+    if (!el) {
+      return;
+    }
+    const update = (): void => setHeaderHeight(el.offsetHeight);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [book]);
 
   useEffect(() => {
     const previous = document.body.dataset.readerTheme;
@@ -199,7 +218,7 @@ export function ReaderPage({
 
   return (
     <div className={styles.reader} data-theme={theme}>
-      <header className={styles.header}>
+      <header className={styles.header} ref={headerRef}>
         <button
           type="button"
           className={styles.headerButton}
@@ -281,7 +300,7 @@ export function ReaderPage({
       )}
 
       {incoming && (
-        <div className={styles.incomingLayer}>
+        <div className={styles.incomingLayer} style={{ top: headerHeight }}>
           <div
             className={`${styles.incomingSlide} ${
               incoming.direction === "next"
