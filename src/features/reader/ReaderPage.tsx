@@ -223,7 +223,11 @@ export function ReaderPage({
   };
 
   return (
-    <div className={styles.reader} data-theme={theme}>
+    <div
+      className={styles.reader}
+      data-theme={theme}
+      style={{ paddingTop: headerHeight, paddingBottom: footerHeight }}
+    >
       <header className={styles.header} ref={headerRef}>
         <button
           type="button"
@@ -257,6 +261,7 @@ export function ReaderPage({
 
       {configOpen && (
         <ConfigMenu
+          offsetTop={headerHeight}
           fontSize={fontSize}
           onFontSizeChange={changeFontSize}
           theme={theme}
@@ -265,7 +270,7 @@ export function ReaderPage({
       )}
 
       {indexOpen && (
-        <nav className={styles.index}>
+        <nav className={styles.index} style={{ top: headerHeight }}>
           <ul className={styles.indexList}>
             {book.chapters.map((ch, idx) => (
               <li key={idx}>

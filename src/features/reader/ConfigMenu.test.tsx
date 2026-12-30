@@ -10,6 +10,7 @@ describe("ConfigMenu", () => {
   it("renders the font control and the three theme options", () => {
     render(
       <ConfigMenu
+        offsetTop={48}
         fontSize={18}
         onFontSizeChange={vi.fn()}
         theme="light"
@@ -26,6 +27,7 @@ describe("ConfigMenu", () => {
   it("marks the active theme with aria-pressed", () => {
     render(
       <ConfigMenu
+        offsetTop={48}
         fontSize={18}
         onFontSizeChange={vi.fn()}
         theme="dark"
@@ -45,6 +47,7 @@ describe("ConfigMenu", () => {
     const onThemeChange = vi.fn();
     render(
       <ConfigMenu
+        offsetTop={48}
         fontSize={18}
         onFontSizeChange={vi.fn()}
         theme="light"
@@ -60,6 +63,7 @@ describe("ConfigMenu", () => {
     const onFontSizeChange = vi.fn();
     render(
       <ConfigMenu
+        offsetTop={48}
         fontSize={18}
         onFontSizeChange={onFontSizeChange}
         theme="light"

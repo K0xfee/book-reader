@@ -3,6 +3,7 @@ import { FontSizeControl } from "./FontSizeControl";
 import styles from "./reader.module.css";
 
 interface ConfigMenuProps {
+  offsetTop: number;
   fontSize: number;
   onFontSizeChange: (fontSize: number) => void;
   theme: ReadingTheme;
@@ -16,13 +17,14 @@ const THEME_OPTIONS: ReadonlyArray<{ value: ReadingTheme; label: string }> = [
 ];
 
 export function ConfigMenu({
+  offsetTop,
   fontSize,
   onFontSizeChange,
   theme,
   onThemeChange,
 }: ConfigMenuProps) {
   return (
-    <div className={styles.configMenu}>
+    <div className={styles.configMenu} style={{ top: offsetTop }}>
       <div className={styles.configRow}>
         <span className={styles.configLabel}>Cỡ chữ</span>
         <FontSizeControl fontSize={fontSize} onChange={onFontSizeChange} />
