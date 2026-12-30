@@ -72,5 +72,8 @@
 - id: T-023
   title: "Home: phần giới thiệu + hướng dẫn sử dụng (tiếng Anh)"
   status: done
+- id: T-024
+  title: "Reader: config menu (gear) gom font + chế độ đọc Light/Dark/Yellow"
+  status: done
 ```
 <!-- claude-tool:tasks-end -->
