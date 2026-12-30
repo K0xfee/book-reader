@@ -6,8 +6,6 @@
 
 <!-- claude-tool:tasks-begin -->
 ```yaml
-- id: T-025
-  title: "Reader: vuốt ngang để chuyển chương"
-  status: done
+[]
 ```
 <!-- claude-tool:tasks-end -->
