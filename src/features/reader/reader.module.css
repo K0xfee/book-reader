@@ -1,7 +1,20 @@
+:global(body[data-reader-theme="light"]) {
+  background: #ffffff;
+}
+
+:global(body[data-reader-theme="dark"]) {
+  background: #121212;
+}
+
+:global(body[data-reader-theme="yellow"]) {
+  background: #f6ecd4;
+}
+
 .reader {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  overflow-x: hidden;
   --reader-bg: #ffffff;
   --reader-fg: #1a1a1a;
   --reader-border: #ddd;
@@ -242,24 +255,6 @@
   hyphens: none;
   overflow-wrap: break-word;
   line-height: 1.75;
-  animation: chapterSlideIn 0.28s ease-out;
-}
-
-@keyframes chapterSlideIn {
-  from {
-    opacity: 0;
-    transform: translateX(2rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chapter {
-    animation: none;
-  }
 }
 
 .chapterHeading {
@@ -348,4 +343,88 @@
   white-space: nowrap;
   text-align: center;
   color: var(--reader-muted);
+}
+
+.incomingLayer {
+  position: fixed;
+  top: 3rem;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.incomingSlide {
+  height: 100%;
+  overflow-y: auto;
+  background: var(--reader-bg);
+  color: var(--reader-fg);
+}
+
+.incomingNext {
+  animation: chapterInRight 0.3s ease-out;
+}
+
+.incomingPrev {
+  animation: chapterInLeft 0.3s ease-out;
+}
+
+@keyframes chapterInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes chapterInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.spinnerOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--reader-border);
+  border-top-color: var(--reader-muted);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .incomingNext,
+  .incomingPrev {
+    animation: chapterQuickIn 0.01s linear;
+  }
+}
+
+@keyframes chapterQuickIn {
+  from {
+    opacity: 0.99;
+  }
+  to {
+    opacity: 1;
+  }
 }

@@ -14,6 +14,7 @@ interface ChapterViewProps {
   onProgress?: (scrollRatio: number) => void;
   onSwipeNext?: () => void;
   onSwipePrev?: () => void;
+  freeze?: boolean;
 }
 
 const HEADING_TAGS: Record<number, "h2" | "h3" | "h4"> = {
@@ -34,6 +35,7 @@ export function ChapterView({
   onProgress,
   onSwipeNext,
   onSwipePrev,
+  freeze = false,
 }: ChapterViewProps) {
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
@@ -70,11 +72,17 @@ export function ChapterView({
   };
 
   useLayoutEffect(() => {
+    if (freeze) {
+      return;
+    }
     const max = scrollMax();
     window.scrollTo(0, max > 0 ? initialScrollRatio * max : 0);
-  }, [blocks, initialScrollRatio]);
+  }, [blocks, initialScrollRatio, freeze]);
 
   useEffect(() => {
+    if (freeze) {
+      return;
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const report = (): void => {
       const max = scrollMax();
@@ -90,14 +98,14 @@ export function ChapterView({
       clearTimeout(timer);
       window.removeEventListener("scroll", handleScroll);
     };
-  }, []);
+  }, [freeze]);
 
   return (
     <div
       className={styles.chapter}
       style={{ fontSize: `${fontSize}px` }}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      onTouchStart={freeze ? undefined : handleTouchStart}
+      onTouchEnd={freeze ? undefined : handleTouchEnd}
     >
       <h1 className={styles.chapterHeading}>{title}</h1>
       {blocks.map((block, index) => {

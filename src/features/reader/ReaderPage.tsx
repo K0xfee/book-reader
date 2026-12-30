@@ -23,10 +23,13 @@ interface ReaderPageProps {
   onChapterChange: (chapterIdx: number) => void;
 }
 
-type ChapterState =
-  | { status: "loading" }
-  | { status: "ready"; title: string; blocks: ChapterBlock[] }
-  | { status: "error"; message: string };
+interface LoadedChapter {
+  idx: number;
+  title: string;
+  blocks: ChapterBlock[];
+}
+
+type Incoming = LoadedChapter & { direction: "next" | "prev" };
 
 export function ReaderPage({
   bookId,
@@ -35,14 +38,16 @@ export function ReaderPage({
   onChapterChange,
 }: ReaderPageProps) {
   const [book, setBook] = useState<BookMeta | null>(null);
-  const [chapterState, setChapterState] = useState<ChapterState>({
-    status: "loading",
-  });
+  const [current, setCurrent] = useState<LoadedChapter | null>(null);
+  const [incoming, setIncoming] = useState<Incoming | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [fontSize, setFontSizeState] = useState(getFontSize);
   const [theme, setThemeState] = useState<ReadingTheme>(getReadingTheme);
   const [indexOpen, setIndexOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
 
+  const loadedBookRef = useRef<string | null>(null);
   const restoreRef = useRef<ReadingPosition | null>(null);
   const restoreBookRef = useRef<string | null>(null);
   const shownChapterRef = useRef<number | null>(null);
@@ -90,6 +95,18 @@ export function ReaderPage({
   };
 
   useEffect(() => {
+    const previous = document.body.dataset.readerTheme;
+    document.body.dataset.readerTheme = theme;
+    return () => {
+      if (previous === undefined) {
+        delete document.body.dataset.readerTheme;
+      } else {
+        document.body.dataset.readerTheme = previous;
+      }
+    };
+  }, [theme]);
+
+  useEffect(() => {
     let cancelled = false;
     void getBook(bookId)
       .then((meta) => {
@@ -108,31 +125,59 @@ export function ReaderPage({
   }, [bookId, onBack]);
 
   useEffect(() => {
+    if (current && current.idx === chapterIdx && loadedBookRef.current === bookId) {
+      return;
+    }
     let cancelled = false;
-    setChapterState({ status: "loading" });
+    setError(null);
+    setLoading(true);
     void getChapterText(bookId, chapterIdx)
       .then((res) => {
-        if (!cancelled) {
-          setChapterState({
-            status: "ready",
-            title: res.title,
-            blocks: res.blocks,
-          });
+        if (cancelled) {
+          return;
         }
+        loadedBookRef.current = bookId;
+        setLoading(false);
+        const loaded: LoadedChapter = {
+          idx: chapterIdx,
+          title: res.title,
+          blocks: res.blocks,
+        };
+        if (!current || current.idx === chapterIdx) {
+          setCurrent(loaded);
+          setIncoming(null);
+          return;
+        }
+        setIncoming({
+          ...loaded,
+          direction: chapterIdx > current.idx ? "next" : "prev",
+        });
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
-          setChapterState({
-            status: "error",
-            message:
-              err instanceof Error ? err.message : "Failed to load chapter",
-          });
+        if (cancelled) {
+          return;
         }
+        setLoading(false);
+        setError(
+          err instanceof Error ? err.message : "Failed to load chapter",
+        );
       });
     return () => {
       cancelled = true;
     };
-  }, [bookId, chapterIdx]);
+  }, [bookId, chapterIdx, current]);
+
+  const commitIncoming = (): void => {
+    if (!incoming) {
+      return;
+    }
+    setCurrent({
+      idx: incoming.idx,
+      title: incoming.title,
+      blocks: incoming.blocks,
+    });
+    setIncoming(null);
+  };
 
   if (!book) {
     return <p>Loading…</p>;
@@ -220,23 +265,49 @@ export function ReaderPage({
         </nav>
       )}
 
-      {chapterState.status === "loading" && (
-        <p className={styles.notice}>Loading chapter…</p>
-      )}
-      {chapterState.status === "error" && (
-        <p className={styles.error}>{chapterState.message}</p>
-      )}
-      {chapterState.status === "ready" && (
+      {error && <p className={styles.error}>{error}</p>}
+
+      {current && (
         <ChapterView
-          key={chapterIdx}
-          title={chapterState.title}
-          blocks={chapterState.blocks}
+          key={current.idx}
+          title={current.title}
+          blocks={current.blocks}
           fontSize={fontSize}
           initialScrollRatio={initialScrollRef.current}
           onProgress={handleProgress}
           onSwipeNext={goNext}
           onSwipePrev={goPrev}
         />
+      )}
+
+      {incoming && (
+        <div className={styles.incomingLayer}>
+          <div
+            className={`${styles.incomingSlide} ${
+              incoming.direction === "next"
+                ? styles.incomingNext
+                : styles.incomingPrev
+            }`}
+            onAnimationEnd={commitIncoming}
+          >
+            <ChapterView
+              freeze
+              title={incoming.title}
+              blocks={incoming.blocks}
+              fontSize={fontSize}
+            />
+          </div>
+        </div>
+      )}
+
+      {loading && (
+        <div
+          className={styles.spinnerOverlay}
+          role="status"
+          aria-label="Loading chapter"
+        >
+          <div className={styles.spinner} />
+        </div>
       )}
 
       <footer className={styles.footer}>
