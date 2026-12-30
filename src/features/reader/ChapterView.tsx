@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import type { TouchEvent } from "react";
 import type { ChapterBlock } from "../../api/books";
 import styles from "./reader.module.css";
 
 const PROGRESS_DEBOUNCE_MS = 400;
+const SWIPE_THRESHOLD_PX = 60;
 
 interface ChapterViewProps {
   title: string;
@@ -10,6 +12,8 @@ interface ChapterViewProps {
   fontSize: number;
   initialScrollRatio?: number;
   onProgress?: (scrollRatio: number) => void;
+  onSwipeNext?: () => void;
+  onSwipePrev?: () => void;
 }
 
 const HEADING_TAGS: Record<number, "h2" | "h3" | "h4"> = {
@@ -28,9 +32,42 @@ export function ChapterView({
   fontSize,
   initialScrollRatio = 0,
   onProgress,
+  onSwipeNext,
+  onSwipePrev,
 }: ChapterViewProps) {
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
+
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const handleTouchStart = (event: TouchEvent): void => {
+    const touch = event.touches.length === 1 ? event.touches[0] : undefined;
+    if (!touch) {
+      touchStartRef.current = null;
+      return;
+    }
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (event: TouchEvent): void => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const touch =
+      event.changedTouches.length === 1 ? event.changedTouches[0] : undefined;
+    if (!start || !touch) {
+      return;
+    }
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) {
+      return;
+    }
+    if (dx < 0) {
+      onSwipeNext?.();
+    } else {
+      onSwipePrev?.();
+    }
+  };
 
   useLayoutEffect(() => {
     const max = scrollMax();
@@ -56,7 +93,12 @@ export function ChapterView({
   }, []);
 
   return (
-    <div className={styles.chapter} style={{ fontSize: `${fontSize}px` }}>
+    <div
+      className={styles.chapter}
+      style={{ fontSize: `${fontSize}px` }}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
       <h1 className={styles.chapterHeading}>{title}</h1>
       {blocks.map((block, index) => {
         if (block.type === "heading") {

@@ -141,6 +141,17 @@ export function ReaderPage({
   const total = book.chapters.length;
   const chapter = book.chapters[chapterIdx];
 
+  const goPrev = (): void => {
+    if (chapterIdx > 0) {
+      onChapterChange(chapterIdx - 1);
+    }
+  };
+  const goNext = (): void => {
+    if (chapterIdx < total - 1) {
+      onChapterChange(chapterIdx + 1);
+    }
+  };
+
   return (
     <div className={styles.reader} data-theme={theme}>
       <header className={styles.header}>
@@ -218,6 +229,8 @@ export function ReaderPage({
           fontSize={fontSize}
           initialScrollRatio={initialScrollRef.current}
           onProgress={handleProgress}
+          onSwipeNext={goNext}
+          onSwipePrev={goPrev}
         />
       )}
 
@@ -226,7 +239,7 @@ export function ReaderPage({
           type="button"
           className={styles.navButton}
           disabled={chapterIdx <= 0}
-          onClick={() => onChapterChange(chapterIdx - 1)}
+          onClick={goPrev}
         >
           ← Prev
         </button>
@@ -235,7 +248,7 @@ export function ReaderPage({
           type="button"
           className={styles.navButton}
           disabled={chapterIdx >= total - 1}
-          onClick={() => onChapterChange(chapterIdx + 1)}
+          onClick={goNext}
         >
           Next →
         </button>

@@ -148,4 +148,83 @@ describe("ChapterView", () => {
     );
     expect(window.scrollTo).toHaveBeenCalledWith(0, 200);
   });
+
+  function renderWithSwipe(): {
+    root: HTMLElement;
+    onSwipeNext: ReturnType<typeof vi.fn>;
+    onSwipePrev: ReturnType<typeof vi.fn>;
+  } {
+    const onSwipeNext = vi.fn();
+    const onSwipePrev = vi.fn();
+    const { container } = render(
+      <ChapterView
+        title="T"
+        blocks={[paragraph("Body.")]}
+        fontSize={18}
+        onSwipeNext={onSwipeNext}
+        onSwipePrev={onSwipePrev}
+      />,
+    );
+    return {
+      root: container.firstElementChild as HTMLElement,
+      onSwipeNext,
+      onSwipePrev,
+    };
+  }
+
+  function swipe(
+    root: HTMLElement,
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+  ): void {
+    fireEvent.touchStart(root, {
+      touches: [{ clientX: from.x, clientY: from.y }],
+    });
+    fireEvent.touchEnd(root, {
+      changedTouches: [{ clientX: to.x, clientY: to.y }],
+    });
+  }
+
+  it("calls onSwipeNext on a leftward horizontal swipe", () => {
+    const { root, onSwipeNext, onSwipePrev } = renderWithSwipe();
+    swipe(root, { x: 200, y: 100 }, { x: 100, y: 110 });
+    expect(onSwipeNext).toHaveBeenCalledTimes(1);
+    expect(onSwipePrev).not.toHaveBeenCalled();
+  });
+
+  it("calls onSwipePrev on a rightward horizontal swipe", () => {
+    const { root, onSwipeNext, onSwipePrev } = renderWithSwipe();
+    swipe(root, { x: 100, y: 100 }, { x: 200, y: 110 });
+    expect(onSwipePrev).toHaveBeenCalledTimes(1);
+    expect(onSwipeNext).not.toHaveBeenCalled();
+  });
+
+  it("ignores a swipe below the horizontal threshold", () => {
+    const { root, onSwipeNext, onSwipePrev } = renderWithSwipe();
+    swipe(root, { x: 100, y: 100 }, { x: 140, y: 100 });
+    expect(onSwipeNext).not.toHaveBeenCalled();
+    expect(onSwipePrev).not.toHaveBeenCalled();
+  });
+
+  it("ignores a mostly-vertical swipe (scroll gesture)", () => {
+    const { root, onSwipeNext, onSwipePrev } = renderWithSwipe();
+    swipe(root, { x: 100, y: 100 }, { x: 180, y: 300 });
+    expect(onSwipeNext).not.toHaveBeenCalled();
+    expect(onSwipePrev).not.toHaveBeenCalled();
+  });
+
+  it("ignores multi-touch gestures", () => {
+    const { root, onSwipeNext, onSwipePrev } = renderWithSwipe();
+    fireEvent.touchStart(root, {
+      touches: [
+        { clientX: 200, clientY: 100 },
+        { clientX: 220, clientY: 120 },
+      ],
+    });
+    fireEvent.touchEnd(root, {
+      changedTouches: [{ clientX: 100, clientY: 100 }],
+    });
+    expect(onSwipeNext).not.toHaveBeenCalled();
+    expect(onSwipePrev).not.toHaveBeenCalled();
+  });
 });
