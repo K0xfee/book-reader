@@ -40,8 +40,30 @@
   border-bottom: 1px solid var(--reader-border);
 }
 
-.menuButton {
+.headerButton {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0.4rem 0.7rem;
+  font-size: 1rem;
+  line-height: 1;
+  border: 1px solid var(--reader-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.headerButton:hover {
+  background: var(--reader-active);
+}
+
+.headerButton:active {
+  background: var(--reader-active);
+  transform: translateY(1px);
 }
 
 .title {
@@ -99,6 +121,18 @@
   color: var(--reader-fg);
   border-bottom: 1px solid var(--reader-border);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+@media (min-width: 640px) {
+  .configMenu {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 40rem;
+    border: 1px solid var(--reader-border);
+    border-radius: 0 0 12px 12px;
+  }
 }
 
 .configRow {

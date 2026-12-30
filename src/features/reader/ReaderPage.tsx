@@ -155,12 +155,16 @@ export function ReaderPage({
   return (
     <div className={styles.reader} data-theme={theme}>
       <header className={styles.header}>
-        <button type="button" onClick={onBack}>
+        <button
+          type="button"
+          className={styles.headerButton}
+          onClick={onBack}
+        >
           ← Back
         </button>
         <button
           type="button"
-          className={styles.menuButton}
+          className={styles.headerButton}
           aria-label="Toggle chapter index"
           onClick={() => setIndexOpen((open) => !open)}
         >
@@ -169,7 +173,7 @@ export function ReaderPage({
         <span className={styles.title}>{book.title}</span>
         <button
           type="button"
-          className={styles.menuButton}
+          className={styles.headerButton}
           aria-label="Toggle reader settings"
           aria-expanded={configOpen}
           onClick={() => setConfigOpen((open) => !open)}
