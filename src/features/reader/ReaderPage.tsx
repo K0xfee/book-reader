@@ -53,8 +53,10 @@ export function ReaderPage({
   const [indexOpen, setIndexOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(48);
+  const [footerHeight, setFooterHeight] = useState(0);
 
   const headerRef = useRef<HTMLElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
   const loadedBookRef = useRef<string | null>(null);
   const restoreRef = useRef<ReadingPosition | null>(null);
   const restoreBookRef = useRef<string | null>(null);
@@ -103,11 +105,15 @@ export function ReaderPage({
   };
 
   useLayoutEffect(() => {
-    const el = headerRef.current;
-    if (!el) {
+    const header = headerRef.current;
+    const footer = footerRef.current;
+    if (!header) {
       return;
     }
-    const update = (): void => setHeaderHeight(el.offsetHeight);
+    const update = (): void => {
+      setHeaderHeight(header.offsetHeight);
+      setFooterHeight(footer ? footer.offsetHeight : 0);
+    };
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
@@ -300,7 +306,10 @@ export function ReaderPage({
       )}
 
       {incoming && (
-        <div className={styles.incomingLayer} style={{ top: headerHeight }}>
+        <div
+          className={styles.incomingLayer}
+          style={{ top: headerHeight, bottom: footerHeight }}
+        >
           <div
             className={`${styles.incomingSlide} ${
               incoming.direction === "next"
@@ -329,7 +338,7 @@ export function ReaderPage({
         </div>
       )}
 
-      <footer className={styles.footer}>
+      <footer className={styles.footer} ref={footerRef}>
         <button
           type="button"
           className={styles.navButton}
